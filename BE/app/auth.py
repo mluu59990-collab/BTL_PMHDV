@@ -325,6 +325,9 @@ async def permissions(user=Depends(current_user)):
             "packages:read:all",
             "payments:read:all",
             "payments:manage",
+            "reports:orders",
+            "reports:warehouses",
+            "reports:payments",
         ]
     elif user["role"] == "SALE":
         allowed += [
@@ -337,13 +340,21 @@ async def permissions(user=Depends(current_user)):
             "payments:read:assigned",
         ]
     elif user["role"] == "ACCOUNTANT":
-        allowed += ["orders:read:all", "payments:read:all", "payments:manage"]
+        allowed += [
+            "orders:read:all",
+            "payments:read:all",
+            "payments:manage",
+            "reports:orders",
+            "reports:payments",
+        ]
     elif user["role"] == "WAREHOUSE":
         allowed += [
             "orders:read:all",
             "warehouses:read:all",
             "packages:read:all",
             "packages:manage",
+            "reports:orders",
+            "reports:warehouses",
         ]
     if user["role"] == "CUSTOMER":
         allowed += [

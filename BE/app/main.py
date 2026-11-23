@@ -17,6 +17,7 @@ from app.fulfillment import create_fulfillment_router
 from app.infrastructure.db.session import engine, get_session
 from app.orders import create_order_router
 from app.payments import create_payment_router
+from app.reports import router as reports_router
 
 settings = get_settings()
 
@@ -64,3 +65,4 @@ app.include_router(create_customer_router(current_user))
 app.include_router(create_order_router(current_user))
 app.include_router(create_fulfillment_router(current_user))
 app.include_router(create_payment_router(current_user))
+app.include_router(reports_router)

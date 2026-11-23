@@ -30,7 +30,8 @@ Kiểm tra: `curl http://127.0.0.1:8000/health`.
    hai loại khóa phải khác nhau, mỗi khóa ít nhất 32 ký tự.
 4. Mở `sql/cms_logistics_procedures.sql` trong MySQL Workbench và chạy toàn bộ
    rồi chạy `sql/cms_logistics_customers.sql`, `sql/cms_logistics_orders.sql`,
-   `sql/cms_logistics_fulfillment.sql`, `sql/cms_logistics_payments.sql` để cài stored procedure cho `cms_logistics`.
+   `sql/cms_logistics_fulfillment.sql`, `sql/cms_logistics_payments.sql` và
+   `sql/cms_logistics_reports.sql` để cài stored procedure cho `cms_logistics`.
    Các file procedure không thêm bảng hoặc dữ liệu mẫu.
    API đăng ký tạo CUSTOMER. Để tạo ADMIN đầu tiên, chạy từ gốc repo:
 
@@ -132,6 +133,8 @@ API đơn vận chuyển và luồng code: [docs/ORDERS_API.md](docs/ORDERS_API.
 Kho/kiện/lịch sử và luồng test: [docs/FULFILLMENT_API.md](docs/FULFILLMENT_API.md).
 
 Thu/hoàn phí và số dư: [docs/PAYMENTS_API.md](docs/PAYMENTS_API.md).
+
+API báo cáo và ví dụ request: [docs/REPORTS_API.md](docs/REPORTS_API.md).
 
 ## Kiểm tra chất lượng code
 

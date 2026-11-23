@@ -51,6 +51,7 @@ async def main():
                     "cms_logistics_orders.sql",
                     "cms_logistics_fulfillment.sql",
                     "cms_logistics_payments.sql",
+                    "cms_logistics_reports.sql",
                 ):
                     for stmt in statements(ROOT / "sql" / file):
                         await conn.exec_driver_sql(stmt)
@@ -165,6 +166,20 @@ async def main():
 
             oa = await new_order(confirm=False)
             ob = await new_order(customer=cb)
+            report = (await check("GET", "/reports/orders", 200, "warehouse")).json()
+            assert report == {
+                "total_orders": 2,
+                "by_status": {
+                    "PENDING": 1,
+                    "CONFIRMED": 1,
+                    "SHIPPING": 0,
+                    "DELIVERED": 0,
+                    "CANCELLED": 0,
+                },
+            }
+            await check("GET", "/reports/orders", 403, "sale_a")
+            await check("GET", "/reports/orders", 401)
+            await check("GET", "/reports/warehouses", 403, "accountant")
             body = {
                 "order_id": oa,
                 "amount": "40.25",
@@ -307,6 +322,64 @@ async def main():
             assert len(r.json()["items"]) == 4
             await check("PATCH", f"/payments/{first}", 405, "admin", json={"amount": "0"})
             await check("DELETE", f"/payments/{first}", 405, "admin")
+            # Place known ledger entries on both sides of the period boundaries.
+            async with db.begin() as conn:
+                original_dates = (
+                    await conn.execute(text("SELECT ma, ngay_tao FROM thanh_toan"))
+                ).all()
+                for transaction_id, timestamp in (
+                    (first, "2026-10-31 17:00:00"),
+                    (second, "2026-11-30 17:00:00"),
+                    (refund_id, "2026-11-15 00:00:00"),
+                ):
+                    await conn.execute(
+                        text("UPDATE thanh_toan SET ngay_tao=:ts WHERE ma=:id"),
+                        {"ts": timestamp, "id": transaction_id},
+                    )
+                # Move the fourth entry outside the test period without changing other fixture fields.
+                await conn.execute(
+                    text(
+                        "UPDATE thanh_toan SET ngay_tao='2026-12-01 00:00:00' "
+                        "WHERE ma_tham_chieu='REF_A_002'"
+                    )
+                )
+            period = {
+                "date_from": "2026-11-01T00:00:00+07:00",
+                "date_to": "2026-12-01T00:00:00+07:00",
+            }
+            report = (
+                await check("GET", "/reports/payments", 200, "accountant", params=period)
+            ).json()
+            assert report["payment_count"] == report["refund_count"] == 1
+            assert (report["total_paid"], report["total_refunded"], report["net_paid"]) == (
+                "40.25",
+                "20.25",
+                "20.00",
+            )
+            # Restore fixture timestamps for the remaining payment tests.
+            async with db.begin() as conn:
+                await conn.execute(
+                    text("UPDATE thanh_toan SET ngay_tao=:ts WHERE ma=:id"),
+                    [{"id": row[0], "ts": row[1]} for row in original_dates],
+                )
+            await check("GET", "/reports/payments", 403, "warehouse", params=period)
+            await check(
+                "GET",
+                "/reports/payments",
+                422,
+                "admin",
+                params={**period, "date_to": period["date_from"]},
+            )
+            empty = (
+                await check(
+                    "GET",
+                    "/reports/payments",
+                    200,
+                    "admin",
+                    params={"date_from": "2000-01-01T00:00:00Z", "date_to": "2000-02-01T00:00:00Z"},
+                )
+            ).json()
+            assert empty["payment_count"] == 0 and empty["net_paid"] == "0.00"
             # Financial validation and unknown fields are rejected before SQL.
             for field, value in [
                 ("amount", "0"),
@@ -641,6 +714,58 @@ async def main():
                 transport=httpx.ASGITransport(app=backend), base_url="http://backend"
             ) as direct:
                 assert (await direct.get("/payments", headers=tokens["admin"])).status_code == 403
+            # A warehouse report changes as an item enters and leaves the warehouse.
+            warehouse_ids = []
+            for code in ("REPORT_FULL", "REPORT_EMPTY"):
+                warehouse = (
+                    await check(
+                        "POST",
+                        "/warehouses",
+                        201,
+                        "admin",
+                        json={
+                            "warehouse_code": code,
+                            "name": code,
+                            "address": "Hà Nội",
+                            "country_code": "VN",
+                        },
+                    )
+                ).json()
+                warehouse_ids.append(warehouse["id"])
+            oid = await new_order()
+            order = (await check("GET", f"/orders/{oid}", 200, "admin")).json()
+            package = (
+                await check(
+                    "POST",
+                    "/packages",
+                    201,
+                    "warehouse",
+                    json={
+                        "order_id": oid,
+                        "weight_kg": "2.500",
+                        "length_cm": "10",
+                        "width_cm": "10",
+                        "height_cm": "10",
+                        "items": [{"order_item_id": order["items"][0]["id"], "quantity": 1}],
+                    },
+                )
+            ).json()
+            status_path = f"/packages/{package['id']}/status"
+            await check(
+                "PATCH",
+                status_path,
+                200,
+                "warehouse",
+                json={"status": "IN_WAREHOUSE", "warehouse_id": warehouse_ids[0]},
+            )
+            rows = (await check("GET", "/reports/warehouses", 200, "warehouse")).json()["items"]
+            assert [(row["package_count"], row["weight_kg"]) for row in rows] == [
+                (1, "2.500"),
+                (0, "0.000"),
+            ]
+            await check("PATCH", status_path, 200, "warehouse", json={"status": "IN_TRANSIT"})
+            rows = (await check("GET", "/reports/warehouses", 200, "admin")).json()["items"]
+            assert all(row["package_count"] == 0 for row in rows)
             print(
                 f"PASS: {count} HTTP checks; MySQL receipt/refund balances, idempotency, races, RBAC and precision; 10 tables."
             )
