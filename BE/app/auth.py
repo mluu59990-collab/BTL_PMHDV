@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.validation import Name, Phone
 from app.domain.enums import TokenType
 from app.domain.exceptions import AuthenticationError
 from app.infrastructure.db.session import get_session
@@ -71,10 +72,11 @@ async def login(body: LoginRequest, session: AsyncSession = Depends(get_session)
     refresh = token_provider.create_refresh_token(user_id=user["id"])
     try:
         result = await session.execute(
-            text("CALL sp_create_session(:user_id,:jti,:expires)"),
+            text("CALL sp_create_session(:user_id,:jti,:expires,:password_hash)"),
             {
                 "user_id": user["id"],
                 "jti": refresh.jti,
+                "password_hash": user["password_hash"],
                 "expires": refresh.expires_at.replace(tzinfo=None),
             },
         )
@@ -83,14 +85,89 @@ async def login(body: LoginRequest, session: AsyncSession = Depends(get_session)
     except DBAPIError as exc:
         await session.rollback()
         if exc.orig.args[0] == 1644:
+            if exc.orig.args[1] == "PASSWORD_CHANGED":
+                raise HTTPException(401, "Sai tên đăng nhập hoặc mật khẩu") from None
             raise HTTPException(403, "Tài khoản không hoạt động") from None
         raise
     return token_response(user, refresh)
 
 
+class ProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    full_name: Name | None = None
+    email: EmailStr | None = None
+    phone: Phone | None = None
+
+    @model_validator(mode="after")
+    def validate_patch(self):
+        if not self.model_fields_set or (
+            "full_name" in self.model_fields_set and self.full_name is None
+        ):
+            raise ValueError("Cần ít nhất một trường cập nhật. Họ tên không được để trống.")
+        return self
+
+
+class PasswordChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    current_password: str = Field(min_length=1, max_length=128, repr=False)
+    new_password: str = Field(min_length=8, max_length=128, repr=False)
+
+
 @router.get("/auth/me")
 async def me(user=Depends(current_user)):
     return dict(user)
+
+
+@router.patch("/auth/me")
+async def update_profile(
+    body: ProfileUpdate,
+    user=Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    try:
+        result = await session.execute(
+            text("CALL sp_update_profile(:id,:full_name,:set_email,:email,:set_phone,:phone)"),
+            {
+                "id": user["id"],
+                "full_name": body.full_name,
+                "set_email": "email" in body.model_fields_set,
+                "email": body.email,
+                "set_phone": "phone" in body.model_fields_set,
+                "phone": body.phone,
+            },
+        )
+        profile = result.mappings().first()
+        if profile is None:
+            raise HTTPException(403, "Tài khoản không hoạt động")
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        if exc.orig.args[0] == 1062:
+            raise HTTPException(409, "Email đã tồn tại") from None
+        raise
+    return dict(profile)
+
+
+@router.post("/auth/change-password", status_code=204)
+async def change_password(
+    body: PasswordChange,
+    user=Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    if body.current_password == body.new_password:
+        raise HTTPException(422, "Mật khẩu mới phải khác mật khẩu hiện tại")
+    result = await session.execute(text("CALL sp_lock_password(:id)"), {"id": user["id"]})
+    password_hash = result.scalar_one_or_none()
+    if password_hash is None:
+        raise HTTPException(403, "Tài khoản không hoạt động")
+    if not await password_hasher.verify(body.current_password, password_hash):
+        raise HTTPException(401, "Mật khẩu hiện tại không đúng")
+    new_hash = await password_hasher.hash(body.new_password)
+    await session.execute(
+        text("CALL sp_change_password(:id,:hash)"), {"id": user["id"], "hash": new_hash}
+    )
+    await session.commit()
+    return Response(status_code=204)
 
 
 def require_roles(*roles):
@@ -233,7 +310,7 @@ class UserAccessUpdate(BaseModel):
 
 @router.get("/auth/permissions")
 async def permissions(user=Depends(current_user)):
-    allowed = ["profile:read"]
+    allowed = ["profile:read", "profile:write", "password:change"]
     if user["role"] == "ADMIN":
         allowed += [
             "users:read",

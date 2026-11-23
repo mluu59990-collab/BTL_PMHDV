@@ -103,6 +103,50 @@ async def main():
                     json={"username": username, "password": "Strong@123456"},
                 )
                 tokens[username] = {"Authorization": "Bearer " + r.json()["access_token"]}
+            who = "customer_a"
+            login_body = {"username": who, "password": "Strong@123456"}
+            old_session = (await check("POST", "/auth/login", 200, json=login_body)).json()
+            await check("PATCH", "/auth/me", 401, json={"full_name": "An"})
+            await check("PATCH", "/auth/me", 422, who, json={"role": "ADMIN"})
+            r = await check(
+                "PATCH",
+                "/auth/me",
+                200,
+                who,
+                json={
+                    "full_name": "An",
+                    "email": "profile@example.com",
+                    "phone": "0901234567",
+                },
+            )
+            assert r.json()["email"] == "profile@example.com"
+            assert r.json()["role"] == "CUSTOMER"
+            await check(
+                "PATCH", "/auth/me", 409, "customer_b", json={"email": "profile@example.com"}
+            )
+            await check("PATCH", "/auth/me", 200, who, json={"phone": None})
+            profile = (await check("GET", "/auth/me", 200, who)).json()
+            assert (profile["full_name"], profile["phone"]) == ("An", None)
+            change = {"current_password": "Strong@123456", "new_password": "NewPass@123456"}
+            invalid = await check(
+                "POST", "/auth/change-password", 422, who, json={**change, "new_password": "short"}
+            )
+            assert change["current_password"] not in invalid.text and '"short"' not in invalid.text
+            await check(
+                "POST",
+                "/auth/change-password",
+                401,
+                who,
+                json={**change, "current_password": "wrong"},
+            )
+            await check("POST", "/auth/change-password", 204, who, json=change)
+            await check(
+                "POST", "/auth/refresh", 401, json={"refresh_token": old_session["refresh_token"]}
+            )
+            await check("POST", "/auth/login", 401, json=login_body)
+            await check(
+                "POST", "/auth/login", 200, json={**login_body, "password": change["new_password"]}
+            )
             await check("GET", "/health", 200)
             await check("GET", "/customers", 401)
             body = {

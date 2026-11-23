@@ -21,7 +21,7 @@ END$$
 DROP PROCEDURE IF EXISTS sp_get_auth_user$$
 CREATE PROCEDURE sp_get_auth_user(IN p_user_id BIGINT)
 BEGIN
-    SELECT ma AS id, ten_dang_nhap AS username, ho_ten AS full_name, vai_tro AS role, trang_thai AS status FROM nguoi_dung WHERE ma = p_user_id;
+    SELECT ma AS id, ten_dang_nhap AS username, ho_ten AS full_name, vai_tro AS role, trang_thai AS status, email, so_dien_thoai AS phone FROM nguoi_dung WHERE ma = p_user_id;
 END$$
 DELIMITER ;
 
@@ -40,12 +40,18 @@ DELIMITER ;
 USE cms_logistics;
 DELIMITER $$
 DROP PROCEDURE IF EXISTS sp_create_session$$
-CREATE PROCEDURE sp_create_session(IN p_user_id BIGINT, IN p_jti VARCHAR(64), IN p_expires DATETIME(6))
+CREATE PROCEDURE sp_create_session(IN p_user_id BIGINT, IN p_jti VARCHAR(64),
+    IN p_expires DATETIME(6), IN p_password_hash VARCHAR(255))
 BEGIN
     DECLARE v_status VARCHAR(20);
-    SELECT trang_thai INTO v_status FROM nguoi_dung WHERE ma=p_user_id FOR UPDATE;
+    DECLARE v_hash VARCHAR(255);
+    SELECT trang_thai, mat_khau_bam INTO v_status, v_hash
+    FROM nguoi_dung WHERE ma=p_user_id FOR UPDATE;
     IF v_status IS NULL OR v_status <> 'ACTIVE' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='ACCOUNT_INACTIVE';
+    END IF;
+    IF NOT (CAST(v_hash AS BINARY) <=> CAST(p_password_hash AS BINARY)) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='PASSWORD_CHANGED';
     END IF;
     INSERT INTO ma_lam_moi(ma_nguoi_dung,ma_dinh_danh_token,ngay_het_han) VALUES(p_user_id,p_jti,p_expires);
     UPDATE nguoi_dung SET lan_dang_nhap_cuoi=UTC_TIMESTAMP(6) WHERE ma=p_user_id;
@@ -114,5 +120,35 @@ BEGIN
         UPDATE ma_lam_moi SET ngay_thu_hoi=UTC_TIMESTAMP(6) WHERE ma_nguoi_dung=p_id AND ngay_thu_hoi IS NULL;
     END IF;
     SELECT ma AS id, ten_dang_nhap AS username, ho_ten AS full_name, vai_tro AS role, trang_thai AS status FROM nguoi_dung WHERE ma=p_id;
+END$$
+DELIMITER ;
+
+DELIMITER $$
+DROP PROCEDURE IF EXISTS sp_update_profile$$
+CREATE PROCEDURE sp_update_profile(IN p_id BIGINT, IN p_full_name VARCHAR(150),
+    IN p_set_email BOOLEAN, IN p_email VARCHAR(255), IN p_set_phone BOOLEAN, IN p_phone VARCHAR(20))
+BEGIN
+    UPDATE nguoi_dung
+    SET ho_ten=COALESCE(p_full_name,ho_ten),
+        email=IF(p_set_email,p_email,email),
+        so_dien_thoai=IF(p_set_phone,p_phone,so_dien_thoai),
+        ngay_cap_nhat=UTC_TIMESTAMP(6)
+    WHERE ma=p_id AND trang_thai='ACTIVE';
+    SELECT ma AS id, ten_dang_nhap AS username, ho_ten AS full_name,
+           vai_tro AS role, trang_thai AS status, email, so_dien_thoai AS phone
+    FROM nguoi_dung WHERE ma=p_id AND trang_thai='ACTIVE';
+END$$
+DROP PROCEDURE IF EXISTS sp_lock_password$$
+CREATE PROCEDURE sp_lock_password(IN p_id BIGINT)
+BEGIN
+    SELECT mat_khau_bam FROM nguoi_dung WHERE ma=p_id AND trang_thai='ACTIVE' FOR UPDATE;
+END$$
+DROP PROCEDURE IF EXISTS sp_change_password$$
+CREATE PROCEDURE sp_change_password(IN p_id BIGINT, IN p_hash VARCHAR(255))
+BEGIN
+    UPDATE nguoi_dung SET mat_khau_bam=p_hash, ngay_cap_nhat=UTC_TIMESTAMP(6)
+    WHERE ma=p_id AND trang_thai='ACTIVE';
+    UPDATE ma_lam_moi SET ngay_thu_hoi=UTC_TIMESTAMP(6)
+    WHERE ma_nguoi_dung=p_id AND ngay_thu_hoi IS NULL;
 END$$
 DELIMITER ;
