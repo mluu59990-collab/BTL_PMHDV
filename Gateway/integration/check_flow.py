@@ -15,7 +15,7 @@ sys.path.insert(0, str(backend))
 os.environ["DEBUG"] = "false"
 os.environ["JWT_SECRET_KEY"] = "integration-jwt-key-" * 4
 os.environ["GATEWAY_SHARED_SECRET"] = "integration-gateway-key-" * 4
-from app.core import config
+from app.infrastructure import config
 
 base = config.Settings(_env_file=backend / ".env")
 settings = SimpleNamespace(
@@ -25,7 +25,8 @@ config.get_settings = lambda: settings
 spec = importlib.util.spec_from_file_location("tested_backend", backend / "app/main.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-from app.auth import DUMMY_HASH
+from app.application.use_cases.sessions import DUMMY_HASH
+from app.infrastructure.db.session import get_session
 from gateway_app.app import create_app
 from gateway_app.config import Settings
 
@@ -77,7 +78,7 @@ async def fake_session():
     yield Session()
 
 
-module.app.dependency_overrides[module.get_session] = fake_session
+module.app.dependency_overrides[get_session] = fake_session
 
 
 # ASGITransport trả body đã buffer; adapter dùng stream cho proxy như HTTP thật.

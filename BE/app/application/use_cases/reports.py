@@ -1,45 +1,37 @@
 """Báo cáo đơn hàng, tồn kiện hiện tại và giao dịch theo kỳ."""
 
+from collections.abc import Mapping
 from datetime import timezone
-from typing import Annotated
+from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime
-from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import require_roles
-from app.infrastructure.db.session import get_session
-from app.payments import payment_row
-
-router = APIRouter(prefix="/reports", tags=["Reports"])
-Session = Annotated[AsyncSession, Depends(get_session)]
-OrderReader = Annotated[dict, Depends(require_roles("ADMIN", "WAREHOUSE", "ACCOUNTANT"))]
-WarehouseReader = Annotated[dict, Depends(require_roles("ADMIN", "WAREHOUSE"))]
-PaymentReader = Annotated[dict, Depends(require_roles("ADMIN", "ACCOUNTANT"))]
+from app.application.services.payment_rows import payment_row
+from app.domain.exceptions import (
+    ProcedureError,
+    UseCaseError,
+)
+from app.domain.ports.database import ProcedureSession
 
 
-async def report_rows(session: AsyncSession, statement: str, params: dict):
+async def report_rows(session: ProcedureSession, statement: str, params: dict):
     try:
-        result = await session.execute(text(statement), params)
+        result = await session.call(statement, params)
         return result.mappings().all()
-    except DBAPIError as exc:
-        if exc.orig.args[:2] == (1644, "FORBIDDEN"):
-            raise HTTPException(403, "Không có quyền đọc báo cáo") from None
+    except ProcedureError as exc:
+        if exc.details[:2] == (1644, "FORBIDDEN"):
+            raise UseCaseError(403, "Không có quyền đọc báo cáo") from None
         raise
 
 
-@router.get("/orders")
-async def order_report(actor: OrderReader, session: Session):
+async def order_report(actor: Mapping[str, Any], session: ProcedureSession):
     rows = await report_rows(session, "CALL sp_report_orders(:actor)", {"actor": actor["id"]})
     counts = dict.fromkeys(("PENDING", "CONFIRMED", "SHIPPING", "DELIVERED", "CANCELLED"), 0)
     counts.update({row["status"]: row["order_count"] for row in rows})
     return {"total_orders": sum(counts.values()), "by_status": counts}
 
 
-@router.get("/warehouses")
-async def warehouse_report(actor: WarehouseReader, session: Session):
+async def warehouse_report(actor: Mapping[str, Any], session: ProcedureSession):
     rows = await report_rows(session, "CALL sp_report_warehouses(:actor)", {"actor": actor["id"]})
     return {
         "items": [
@@ -49,17 +41,16 @@ async def warehouse_report(actor: WarehouseReader, session: Session):
     }
 
 
-@router.get("/payments")
 async def payment_report(
-    actor: PaymentReader,
-    session: Session,
+    actor: Mapping[str, Any],
+    session: ProcedureSession,
     date_from: AwareDatetime,
     date_to: AwareDatetime,
 ):
     start = date_from.astimezone(timezone.utc)
     end = date_to.astimezone(timezone.utc)
     if start >= end:
-        raise HTTPException(422, "date_from phải trước date_to")
+        raise UseCaseError(422, "date_from phải trước date_to")
     rows = await report_rows(
         session,
         "CALL sp_report_payments(:actor,:start,:end)",

@@ -3,7 +3,7 @@ import asyncio
 from argon2 import PasswordHasher as Argon2
 from argon2.exceptions import InvalidHashError, VerificationError
 
-from app.application.ports import PasswordHasher
+from app.domain.ports.security import PasswordHasher
 
 
 class Argon2PasswordHasher(PasswordHasher):

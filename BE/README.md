@@ -7,19 +7,30 @@ Cài procedure bằng cách chạy `../sql/cms_logistics_procedures.sql`, rồi
 `../sql/cms_logistics_customers.sql`, `../sql/cms_logistics_orders.sql`,
 `../sql/cms_logistics_fulfillment.sql`, `../sql/cms_logistics_payments.sql` trong MySQL Workbench.
 
-Code hiện tại:
+Backend được tổ chức theo các lớp ứng dụng, domain và hạ tầng.
 
-- `app/main.py`: vòng đời ứng dụng, middleware Gateway và đăng ký router.
-- `app/auth.py`: xác thực, phiên đăng nhập, phân quyền và quản lý tài khoản.
-- `app/customers.py`: 5 API khách hàng, schema và xử lý lỗi.
-- `app/orders.py`: 5 API đơn vận chuyển, hàng gửi và trạng thái.
-- `app/fulfillment.py`: 11 API kho, kiện, nhập/xuất kho và lịch sử.
-- `app/payments.py`: 5 API thu/hoàn phí, lịch sử và số dư.
-- `app/core/`: cấu hình, thời gian UTC và các kiểu validation dùng chung.
-- `app/domain/`: loại token và lỗi xác thực.
-- `app/application/ports.py`: giao diện hash/JWT và kiểu dữ liệu token.
-- `app/infrastructure/db/session.py`: engine và session MySQL.
-- `app/infrastructure/security/`: Argon2 và JWT.
+```text
+BE/app/
+  main.py                         Điểm chạy Uvicorn
+  di/                             Tạo ứng dụng và nối các adapter
+  application/
+    services/                     Xử lý chung cho nhiều use case
+    use_cases/                    Phiên, hồ sơ, tài khoản, khách, đơn, kho, kiện, phí, báo cáo
+  domain/
+    models/                       Schema và validation
+    policies/                     Quyền của hồ sơ theo vai trò
+    ports/                        Hợp đồng cho xác thực và stored procedure
+    exceptions.py                 Lỗi nghiệp vụ
+  infrastructure/
+    config.py                     Cấu hình
+    db/                           Adapter MySQL và vòng đời của session
+    http/                         Middleware, dependencies, routes và xử lý HTTP
+    security/                     Argon2id và JWT
+```
+
+Một request đi qua `infrastructure/http/routes/`, gọi nghiệp vụ trong
+`application/use_cases/`, rồi dùng cổng procedure để đọc hoặc ghi MySQL.
+`app/bootstrap_admin.py` là điểm chạy CLI tạo ADMIN đầu tiên.
 
 Kiểm thử từ gốc repo: `BE/.venv/bin/python Gateway/integration/check_flow.py BE`.
 

@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.core.validation import Name
+from app.domain.models.validation import Name
 from app.infrastructure.security.password import Argon2PasswordHasher
 
 

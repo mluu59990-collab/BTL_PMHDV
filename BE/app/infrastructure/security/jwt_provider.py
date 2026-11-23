@@ -3,10 +3,10 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 
-from app.application.ports import IssuedToken, TokenPayload, TokenProvider
 from app.core.clock import utcnow
 from app.domain.enums import TokenType
 from app.domain.exceptions import AuthenticationError
+from app.domain.ports.security import IssuedToken, TokenPayload, TokenProvider
 
 
 class JwtTokenProvider(TokenProvider):
