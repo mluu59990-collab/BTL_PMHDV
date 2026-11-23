@@ -32,7 +32,16 @@ Kiểm tra: `curl http://127.0.0.1:8000/health`.
    rồi chạy `sql/cms_logistics_customers.sql`, `sql/cms_logistics_orders.sql`,
    `sql/cms_logistics_fulfillment.sql`, `sql/cms_logistics_payments.sql` để cài stored procedure cho `cms_logistics`.
    Các file procedure không thêm bảng hoặc dữ liệu mẫu.
-   API đăng ký tạo CUSTOMER; ADMIN phải được quản trị viên cấp quyền trong DB.
+   API đăng ký tạo CUSTOMER. Để tạo ADMIN đầu tiên, chạy từ gốc repo:
+
+   ```bash
+   cd BE
+   .venv/bin/python -m app.bootstrap_admin --username admin --full-name "Quản trị viên"
+   ```
+
+   Lệnh dùng database trong `BE/.env` và hỏi mật khẩu trong terminal. Nếu database
+   đã có ADMIN, lệnh sẽ báo lỗi và giữ nguyên tài khoản hiện có.
+
    Các file SQL thuộc schema trước đây được lưu riêng trong `sql/legacy/`.
 
 ## API hiện tại

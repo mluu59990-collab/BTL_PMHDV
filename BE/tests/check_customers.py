@@ -12,6 +12,7 @@ import httpx
 from dotenv import dotenv_values
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
 from support import BackendTransport, statements
 
@@ -48,12 +49,24 @@ async def main():
                     for stmt in statements(ROOT / "sql" / file):
                         await conn.exec_driver_sql(stmt)
             assert len((await conn.exec_driver_sql("SHOW TABLES")).all()) == 10
-            from app.infrastructure.security.password import Argon2PasswordHasher
+        from app.bootstrap_admin import AdminInput, create_initial_admin
+        from app.infrastructure.security.password import Argon2PasswordHasher
 
+        first_admin = AdminInput(username="admin", full_name="Admin", password="Strong@123456")
+        results = await asyncio.gather(
+            create_initial_admin(db, first_admin),
+            create_initial_admin(db, first_admin),
+            return_exceptions=True,
+        )
+        created_admins = [result for result in results if isinstance(result, int)]
+        failures = [result for result in results if isinstance(result, DBAPIError)]
+        assert len(created_admins) == 1 and len(failures) == 1, results
+        assert failures[0].orig.args[:2] == (1644, "ADMIN_EXISTS")
+
+        async with db.begin() as conn:
             hashed = await Argon2PasswordHasher().hash("Strong@123456")
-            ids = {}
+            ids = {"admin": created_admins[0]}
             for username, role in [
-                ("admin", "ADMIN"),
                 ("sale_a", "SALE"),
                 ("sale_b", "SALE"),
                 ("customer_a", "CUSTOMER"),
@@ -306,7 +319,6 @@ async def main():
             ) as direct:
                 assert (await direct.get("/customers", headers=tokens["admin"])).status_code == 403
             # Verify SQL itself rejects unauthorized writes, not only HTTP dependencies.
-            from sqlalchemy.exc import DBAPIError
 
             async with db.connect() as conn:
                 try:

@@ -152,3 +152,22 @@ BEGIN
     WHERE ma_nguoi_dung=p_id AND ngay_thu_hoi IS NULL;
 END$$
 DELIMITER ;
+
+DELIMITER $$
+DROP PROCEDURE IF EXISTS sp_bootstrap_admin$$
+CREATE PROCEDURE sp_bootstrap_admin(IN p_username VARCHAR(50), IN p_full_name VARCHAR(150),
+    IN p_password_hash VARCHAR(255))
+BEGIN
+    DECLARE v_lock VARCHAR(64);
+    SET v_lock=SHA2(CONCAT(DATABASE(), '-initial-admin'), 256);
+    IF NOT (IS_USED_LOCK(v_lock) <=> CONNECTION_ID()) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='BOOTSTRAP_LOCK_REQUIRED';
+    END IF;
+    IF EXISTS(SELECT 1 FROM nguoi_dung WHERE vai_tro='ADMIN') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='ADMIN_EXISTS';
+    END IF;
+    INSERT INTO nguoi_dung(ten_dang_nhap,ho_ten,mat_khau_bam,vai_tro,trang_thai)
+    VALUES(p_username,p_full_name,p_password_hash,'ADMIN','ACTIVE');
+    SELECT LAST_INSERT_ID() AS id;
+END$$
+DELIMITER ;
