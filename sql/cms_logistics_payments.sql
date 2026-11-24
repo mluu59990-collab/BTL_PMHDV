@@ -16,8 +16,8 @@ BEGIN
     ELSE
         SELECT vai_tro INTO p_role FROM nguoi_dung WHERE ma=p_actor AND trang_thai='ACTIVE';
     END IF;
-    IF p_role IS NULL OR p_role NOT IN ('ADMIN','ACCOUNTANT','SALE','CUSTOMER')
-       OR (p_write AND p_role NOT IN ('ADMIN','ACCOUNTANT')) THEN
+    IF p_role IS NULL OR p_role NOT IN ('ADMIN','MANAGER','SALE')
+       OR (p_write AND p_role NOT IN ('ADMIN','MANAGER')) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN';
     END IF;
 END$$
@@ -47,8 +47,7 @@ BEGIN
     CALL sp_payment_actor(p_actor,FALSE,v_role);
     SELECT t.ma AS id,t.ma_don_hang AS order_id,t.so_tien AS amount,t.loai_giao_dich AS transaction_type,
         t.phuong_thuc AS method,t.ma_tham_chieu AS reference_code,t.nguoi_tao AS created_by,t.ngay_tao AS created_at FROM thanh_toan t JOIN don_hang o ON o.ma=t.ma_don_hang
-    JOIN khach_hang c ON c.ma=o.ma_khach_hang WHERE t.ma=p_id AND (v_role IN ('ADMIN','ACCOUNTANT') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor)
-        OR (v_role='CUSTOMER' AND c.ma_nguoi_dung=p_actor));
+    JOIN khach_hang c ON c.ma=o.ma_khach_hang WHERE t.ma=p_id AND (v_role IN ('ADMIN','MANAGER') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor));
 END$$
 
 DROP PROCEDURE IF EXISTS sp_list_payments$$
@@ -60,8 +59,7 @@ BEGIN
     CALL sp_payment_actor(p_actor,FALSE,v_role);
     SELECT t.ma AS id,t.ma_don_hang AS order_id,t.so_tien AS amount,t.loai_giao_dich AS transaction_type,
         t.phuong_thuc AS method,t.ma_tham_chieu AS reference_code,t.nguoi_tao AS created_by,t.ngay_tao AS created_at FROM thanh_toan t JOIN don_hang o ON o.ma=t.ma_don_hang
-    JOIN khach_hang c ON c.ma=o.ma_khach_hang WHERE (v_role IN ('ADMIN','ACCOUNTANT') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor)
-        OR (v_role='CUSTOMER' AND c.ma_nguoi_dung=p_actor))
+    JOIN khach_hang c ON c.ma=o.ma_khach_hang WHERE (v_role IN ('ADMIN','MANAGER') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor))
       AND (p_order IS NULL OR t.ma_don_hang=p_order) AND (p_type IS NULL OR t.loai_giao_dich=p_type)
       AND (p_method IS NULL OR t.phuong_thuc=p_method)
       AND (p_from IS NULL OR t.ngay_tao>=p_from) AND (p_to IS NULL OR t.ngay_tao<=p_to)
@@ -96,8 +94,7 @@ BEGIN
         SUM(IF(loai_giao_dich='PAYMENT',so_tien,0.00)) AS paid,
         SUM(IF(loai_giao_dich='REFUND',so_tien,0.00)) AS refunded
         FROM thanh_toan WHERE ma_don_hang=p_order GROUP BY ma_don_hang) t ON t.ma_don_hang=o.ma
-    WHERE o.ma=p_order AND (v_role IN ('ADMIN','ACCOUNTANT') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor)
-        OR (v_role='CUSTOMER' AND c.ma_nguoi_dung=p_actor));
+    WHERE o.ma=p_order AND (v_role IN ('ADMIN','MANAGER') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor));
 END$$
 
 DROP PROCEDURE IF EXISTS sp_record_payment$$

@@ -1,7 +1,7 @@
 # Logistics — database cms_logistics
 
 Luồng hiện tại: Postman / Frontend → Gateway :8000 → BE :8001 → MySQL.
-BE dùng stored procedure với 10 bảng tiếng Việt. Tên trường JSON vẫn là `id`,
+Luồng vận chuyển dùng stored procedure với 10 bảng tiếng Việt. Ba phân hệ CMS mở rộng dùng thêm 5 bảng tiếng Việt. Tên trường JSON vẫn là `id`,
 `username`, `full_name`, `role`, `status` để giữ tương thích client.
 
 ## Chạy lại trên máy đã cấu hình
@@ -9,11 +9,11 @@ BE dùng stored procedure với 10 bảng tiếng Việt. Tên trường JSON v�
 Bật MySQL trước. Từ gốc repo, mở hai Terminal:
 
 ```bash
-cd BE && DEBUG=false .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
+cd BE && DEBUG=false .venv/bin/python -m uvicorn application.khoi_dong:app --host 127.0.0.1 --port 8001 --reload
 ```
 
 ```bash
-cd Gateway && .venv/bin/python -m uvicorn gateway_app.main:app --host 127.0.0.1 --port 8000 --reload
+cd Gateway && .venv/bin/python -m uvicorn gateway_app.khoi_dong:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 Kiểm tra: `curl http://127.0.0.1:8000/health`.
@@ -37,7 +37,7 @@ Kiểm tra: `curl http://127.0.0.1:8000/health`.
 
    ```bash
    cd BE
-   .venv/bin/python -m app.bootstrap_admin --username admin --full-name "Quản trị viên"
+   .venv/bin/python -m application.tao_quan_tri --username admin --full-name "Quản trị viên"
    ```
 
    Lệnh dùng database trong `BE/.env` và hỏi mật khẩu trong terminal. Nếu database
@@ -45,59 +45,36 @@ Kiểm tra: `curl http://127.0.0.1:8000/health`.
 
    Các file SQL thuộc schema trước đây được lưu riêng trong `sql/legacy/`.
 
-## API hiện tại
+## Sản phẩm, Đặt hàng và Chứng từ
 
-Không có prefix `/api/v1`. Client gọi cổng 8000; Swagger đã tắt.
+Xem [hướng dẫn CMS](docs/CMS_ERP_API.md) để cài migration `sql/cms_logistics_erp.sql`,
+chạy ba luồng nghiệp vụ và kiểm thử bằng `BE/tests/check_cms.py`.
 
-| Method | Path | Quyền |
-|---|---|---|
-| GET | /gateway/health | Công khai; chỉ kiểm tra Gateway |
-| GET | /health | Công khai; kiểm tra BE và bảng người dùng |
-| POST | /auth/register | Công khai; tạo CUSTOMER |
-| POST | /auth/login | Công khai |
-| POST | /auth/refresh | Refresh token trong body |
-| POST | /auth/logout | Refresh token trong body |
-| GET | /auth/me | Bearer access token |
-| GET | /auth/permissions | Bearer access token |
-| GET | /users | ADMIN; limit/offset |
-| PATCH | /users/{user_id}/access | ADMIN; role/status |
-| POST | /customers | ADMIN hoặc SALE; SALE tự gán phụ trách |
-| GET | /customers | ADMIN tất cả; SALE được phân công; CUSTOMER của mình |
-| GET | /customers/{id} | Cùng phạm vi với danh sách |
-| PATCH | /customers/{id} | ADMIN hoặc SALE được phân công |
-| DELETE | /customers/{id} | ADMIN hoặc SALE được phân công; xóa mềm |
-| POST | /orders | ADMIN hoặc SALE phụ trách khách; tạo đơn + hàng gửi |
-| GET | /orders | ADMIN tất cả, SALE phụ trách khách, CUSTOMER của mình |
-| GET | /orders/{id} | Chi tiết đơn kèm hàng, cùng phạm vi với danh sách |
-| PATCH | /orders/{id} | ADMIN hoặc SALE phụ trách; chỉ sửa PENDING |
-| PATCH | /orders/{id}/status | ADMIN hoặc SALE phụ trách; đúng luồng trạng thái |
-| POST/PATCH/DELETE | /warehouses, /warehouses/{id} | ADMIN quản lý thông tin/xóa mềm kho |
-| GET | /warehouses, /warehouses/{id} | ADMIN/WAREHOUSE tất cả, SALE/CUSTOMER kho liên quan |
-| POST/PATCH | /packages, /packages/{id} | ADMIN/WAREHOUSE đóng và sửa kiện CREATED |
-| GET | /packages, /packages/{id} | ADMIN/WAREHOUSE tất cả; SALE/CUSTOMER trong phạm vi |
-| PATCH | /packages/{id}/status | ADMIN/WAREHOUSE nhập/xuất kho, giao/hủy |
-| GET | /packages/{id}/history | Lịch sử theo phạm vi của kiện |
-| POST | /payments | ADMIN/ACCOUNTANT ghi thu phí |
-| POST | /payments/refunds | ADMIN/ACCOUNTANT ghi hoàn tiền |
-| GET | /payments, /payments/{id} | ADMIN/ACCOUNTANT tất cả; SALE/CUSTOMER theo phạm vi |
-| GET | /orders/{id}/payment-summary | Tổng thu/hoàn/số dư theo cùng phạm vi |
+## Thanh toán và công nợ
 
-Ví dụ đăng ký: `{"username":"customer01","password":"Strong@123456","full_name":"Khách mới"}`.
-Đăng nhập: `{"username":"customer01","password":"Strong@123456"}`.
-Refresh/logout: `{"refresh_token":"..."}`.
-Đổi quyền: `{"role":"SALE"}`; khóa: `{"status":"LOCKED"}`.
+Module tài chính thêm 8 bảng, database đầy đủ có 23 bảng.
+Volume MySQL Docker cũ cần nạp sql/cms_logistics_receivables.sql, chạy lại an toàn.
+Giao diện ở http://127.0.0.1:8000/finance/ui.
+Đọc [hướng dẫn thanh toán toàn đơn](docs/THANH_TOAN_CONG_NO.md) để test và backfill dữ liệu.
+Bộ kiểm thử gồm BE/tests/check_receivables.py và collection
+Gateway/postman/Logistics-Receivables.postman_collection.json.
 
-Mật khẩu Argon2, JWT access/refresh, refresh xoay vòng, kiểm tra quyền từ DB,
-thu hồi refresh khi đổi quyền/trạng thái và bảo vệ ADMIN cuối cùng được giữ lại.
-Logout không thu hồi ngay access token đã phát.
+## Tài khoản và nghiệp vụ
 
-DB không có bảng tỷ giá/bảng phí: các API này đã được gỡ, gọi với token hợp lệ trả 404.
-Đã có API khách hàng, đơn vận chuyển, kho, kiện và lịch sử vận chuyển.
-Kiện bắt đầu đi/giao đủ hàng sẽ tự đồng bộ SHIPPING/DELIVERED của đơn.
-Đã có API ghi nhận thu/hoàn phí và đối soát số dư theo đơn; chưa có tích hợp chuyển tiền ngân hàng.
-Không có danh mục sản phẩm bán hàng.
-Code CRM/catalog, service, router, repository và ORM model cũ đã được dọn khỏi BE/app.
-SQL lịch sử nằm trong `sql/legacy/`; không chạy các file này lên database hiện tại.
+Ba vai trò là ADMIN, MANAGER (Quản lý) và SALE. ADMIN và MANAGER có cùng quyền.
+ADMIN hoặc Quản lý tạo tài khoản nội bộ bằng `POST /auth/register` có Bearer token.
+Khách hàng là hồ sơ liên hệ. SALE tự thêm khách rồi tạo báo giá, xác nhận mua và tạo vận chuyển.
+SALE chỉ được xem và xử lý dữ liệu trong phạm vi khách phụ trách.
+Đăng nhập, làm mới và đăng xuất lần lượt dùng /auth/login, /auth/refresh, /auth/logout.
+
+SALE tạo đơn vận chuyển trực tiếp từ đơn mua bằng
+`POST /purchasing/orders/{id}/shipment`. Nhập người nhận một lần, server lấy dòng hàng
+và phí từ báo giá, tạo và liên kết hai đơn trong cùng giao dịch.
+
+Database cũ cần chạy `sql/cms_logistics_staff_roles.sql` trước khi cài lại procedure.
+Các tài khoản vai trò cũ chuyển thành SALE khóa để quản lý xét lại quyền.
+Chi tiết và tất cả URL API xem [luồng hệ thống](docs/LUONG_HE_THONG.md).
+Ví dụ body từng phân hệ xem [hướng dẫn CMS](docs/CMS_ERP_API.md).
 
 ## Postman và kiểm thử
 

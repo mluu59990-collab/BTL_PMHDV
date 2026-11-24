@@ -56,7 +56,7 @@ async def main():
                     for stmt in statements(ROOT / "sql" / file):
                         await conn.exec_driver_sql(stmt)
             assert len((await conn.exec_driver_sql("SHOW TABLES")).all()) == 10
-            from app.infrastructure.security.password import Argon2PasswordHasher
+            from application.infrastructure.security.mat_khau import Argon2PasswordHasher
 
             hashed = await Argon2PasswordHasher().hash("Strong@123456")
             ids = {}
@@ -76,10 +76,10 @@ async def main():
                     {"name": username, "hash": hashed, "role": role},
                 )
                 ids[username] = result.lastrowid
-        from app.infrastructure.db.session import engine as backend_engine
-        from app.main import app as backend
-        from gateway_app.app import create_app
-        from gateway_app.config import Settings
+        from application.infrastructure.db.phien_ket_noi import engine as backend_engine
+        from application.khoi_dong import app as backend
+        from gateway_app.cau_hinh import Settings
+        from gateway_app.dieu_phoi import create_app
 
         gateway = create_app(Settings(_env_file=None), BackendTransport(backend))
         async with (

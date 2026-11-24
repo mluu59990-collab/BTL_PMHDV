@@ -16,8 +16,8 @@ BEGIN
     ELSE
         SELECT vai_tro INTO p_role FROM nguoi_dung WHERE ma=p_actor AND trang_thai='ACTIVE';
     END IF;
-    IF p_role IS NULL OR p_role NOT IN ('ADMIN','WAREHOUSE','SALE','CUSTOMER')
-       OR (p_write AND p_role NOT IN ('ADMIN','WAREHOUSE')) THEN
+    IF p_role IS NULL OR p_role NOT IN ('ADMIN','MANAGER','SALE')
+       OR (p_write AND p_role NOT IN ('ADMIN','MANAGER')) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN';
     END IF;
 END$$
@@ -46,11 +46,10 @@ BEGIN
     DECLARE v_role VARCHAR(20);
     CALL sp_fulfillment_actor(p_actor,FALSE,v_role);
     SELECT w.ma AS id,w.ma_kho AS warehouse_code,w.ten AS name,w.dia_chi AS address,w.ma_quoc_gia AS country_code,w.dang_hoat_dong AS is_active FROM kho_hang w
-    WHERE (v_role IN ('ADMIN','WAREHOUSE') OR EXISTS(
+    WHERE (v_role IN ('ADMIN','MANAGER') OR EXISTS(
         SELECT 1 FROM lich_su_van_chuyen h JOIN kien_hang p ON p.ma=h.ma_kien_hang
         JOIN don_hang o ON o.ma=p.ma_don_hang JOIN khach_hang c ON c.ma=o.ma_khach_hang
-        WHERE h.ma_kho_hang=w.ma AND (v_role IN ('ADMIN','WAREHOUSE') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor)
-        OR (v_role='CUSTOMER' AND c.ma_nguoi_dung=p_actor)))) AND (NOT p_active OR w.dang_hoat_dong=1)
+        WHERE h.ma_kho_hang=w.ma AND (v_role IN ('ADMIN','MANAGER') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor)))) AND (NOT p_active OR w.dang_hoat_dong=1)
       AND (p_search IS NULL OR LOCATE(p_search,w.ma_kho)>0 OR LOCATE(p_search,w.ten)>0)
     ORDER BY w.ma LIMIT p_limit OFFSET p_offset;
 END$$
@@ -61,11 +60,10 @@ CREATE PROCEDURE sp_get_warehouse(IN p_actor BIGINT,IN p_id BIGINT)
 BEGIN
     DECLARE v_role VARCHAR(20);
     CALL sp_fulfillment_actor(p_actor,FALSE,v_role);
-    SELECT w.ma AS id,w.ma_kho AS warehouse_code,w.ten AS name,w.dia_chi AS address,w.ma_quoc_gia AS country_code,w.dang_hoat_dong AS is_active FROM kho_hang w WHERE w.ma=p_id AND (v_role IN ('ADMIN','WAREHOUSE') OR EXISTS(
+    SELECT w.ma AS id,w.ma_kho AS warehouse_code,w.ten AS name,w.dia_chi AS address,w.ma_quoc_gia AS country_code,w.dang_hoat_dong AS is_active FROM kho_hang w WHERE w.ma=p_id AND (v_role IN ('ADMIN','MANAGER') OR EXISTS(
         SELECT 1 FROM lich_su_van_chuyen h JOIN kien_hang p ON p.ma=h.ma_kien_hang
         JOIN don_hang o ON o.ma=p.ma_don_hang JOIN khach_hang c ON c.ma=o.ma_khach_hang
-        WHERE h.ma_kho_hang=w.ma AND (v_role IN ('ADMIN','WAREHOUSE') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor)
-        OR (v_role='CUSTOMER' AND c.ma_nguoi_dung=p_actor))));
+        WHERE h.ma_kho_hang=w.ma AND (v_role IN ('ADMIN','MANAGER') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor))));
 END$$
 
 DROP PROCEDURE IF EXISTS sp_create_warehouse$$
@@ -75,7 +73,7 @@ BEGIN
     DECLARE v_role VARCHAR(20);
     DECLARE v_id BIGINT;
     CALL sp_fulfillment_actor(p_actor,TRUE,v_role);
-    IF v_role<>'ADMIN' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN'; END IF;
+    IF v_role NOT IN ('ADMIN','MANAGER') THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN'; END IF;
     INSERT INTO kho_hang(ma_kho,ten,dia_chi,ma_quoc_gia) VALUES(p_code,p_name,p_address,p_country);
     SET v_id=LAST_INSERT_ID();
     CALL sp_get_warehouse(p_actor,v_id);
@@ -88,7 +86,7 @@ BEGIN
     DECLARE v_role VARCHAR(20);
     DECLARE v_id BIGINT;
     CALL sp_fulfillment_actor(p_actor,TRUE,v_role);
-    IF v_role<>'ADMIN' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN'; END IF;
+    IF v_role NOT IN ('ADMIN','MANAGER') THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN'; END IF;
     SELECT ma INTO v_id FROM kho_hang WHERE ma=p_id FOR UPDATE;
     IF v_id IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='NOT_FOUND'; END IF;
     IF JSON_CONTAINS_PATH(p_patch,'one','$.is_active') AND JSON_UNQUOTE(JSON_EXTRACT(p_patch,'$.is_active'))='false'
@@ -115,8 +113,7 @@ BEGIN
         p.chieu_rong_cm AS width_cm,p.chieu_cao_cm AS height_cm,p.trang_thai AS status,
         p.ngay_tao AS created_at,p.ngay_cap_nhat AS updated_at FROM kien_hang p JOIN don_hang o ON o.ma=p.ma_don_hang
     JOIN khach_hang c ON c.ma=o.ma_khach_hang
-    WHERE (v_role IN ('ADMIN','WAREHOUSE') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor)
-        OR (v_role='CUSTOMER' AND c.ma_nguoi_dung=p_actor)) AND (p_order IS NULL OR p.ma_don_hang=p_order)
+    WHERE (v_role IN ('ADMIN','MANAGER') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor)) AND (p_order IS NULL OR p.ma_don_hang=p_order)
       AND (p_warehouse IS NULL OR p.ma_kho_hang=p_warehouse) AND (p_status IS NULL OR p.trang_thai=p_status)
       AND (p_search IS NULL OR LOCATE(p_search,p.ma_van_don)>0)
     ORDER BY p.ma DESC LIMIT p_limit OFFSET p_offset;
@@ -136,8 +133,7 @@ BEGIN
         FROM chi_tiet_kien_hang d JOIN chi_tiet_don_hang i ON i.ma=d.ma_chi_tiet_don_hang
         WHERE d.ma_kien_hang=p.ma),JSON_ARRAY()) AS items
     FROM kien_hang p JOIN don_hang o ON o.ma=p.ma_don_hang JOIN khach_hang c ON c.ma=o.ma_khach_hang
-    WHERE p.ma=p_id AND (v_role IN ('ADMIN','WAREHOUSE') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor)
-        OR (v_role='CUSTOMER' AND c.ma_nguoi_dung=p_actor));
+    WHERE p.ma=p_id AND (v_role IN ('ADMIN','MANAGER') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor));
 END$$
 
 DROP PROCEDURE IF EXISTS sp_package_history$$
@@ -147,8 +143,7 @@ BEGIN
     DECLARE v_role VARCHAR(20);
     CALL sp_fulfillment_actor(p_actor,FALSE,v_role);
     IF NOT EXISTS(SELECT 1 FROM kien_hang p JOIN don_hang o ON o.ma=p.ma_don_hang
-        JOIN khach_hang c ON c.ma=o.ma_khach_hang WHERE p.ma=p_id AND (v_role IN ('ADMIN','WAREHOUSE') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor)
-        OR (v_role='CUSTOMER' AND c.ma_nguoi_dung=p_actor))) THEN
+        JOIN khach_hang c ON c.ma=o.ma_khach_hang WHERE p.ma=p_id AND (v_role IN ('ADMIN','MANAGER') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor))) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='NOT_FOUND';
     END IF;
     SELECT h.ma AS id,h.ma_kien_hang AS package_id,h.ma_kho_hang AS warehouse_id,h.trang_thai AS status,

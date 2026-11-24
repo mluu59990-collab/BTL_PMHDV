@@ -5,8 +5,8 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-from gateway_app.app import create_app
-from gateway_app.config import Settings
+from gateway_app.cau_hinh import Settings
+from gateway_app.dieu_phoi import create_app
 
 SECRET = "test-jwt-secret-" * 4
 KEY = "test-internal-key-" * 4
@@ -115,7 +115,6 @@ def test_forwarding_and_spoofed_headers():
     "path,method",
     [
         ("/auth/login", "POST"),
-        ("/auth/register", "POST"),
         ("/auth/refresh", "POST"),
         ("/auth/logout", "POST"),
         ("/health", "GET"),
@@ -177,3 +176,8 @@ def test_duplicate_auth():
             ).status_code
             == 401
         )
+
+
+def test_register_requires_token():
+    with client_for(lambda req: pytest.fail("Đăng ký cần xác thực trước khi gọi BE")) as client:
+        assert client.post("/auth/register").status_code == 401

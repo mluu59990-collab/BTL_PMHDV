@@ -177,12 +177,12 @@ ra khỏi kho thì null; các kho đã đi qua còn trong lịch sử.
 
 ## File và luồng code
 
-1. Gateway/gateway_app/app.py kiểm tra JWT và chuyển request cùng khóa nội bộ.
-2. `BE/app/di/container.py` gắn router kho và kiện. Middleware và xác thực ở `infrastructure/http/`.
-3. `infrastructure/http/routes/warehouses.py` và `packages.py` nhận request rồi gọi
+1. Gateway/gateway_app/dieu_phoi.py kiểm tra JWT và chuyển request cùng khóa nội bộ.
+2. `BE/application/di/ket_noi.py` gắn router kho và kiện. Middleware và xác thực ở `infrastructure/http/`.
+3. `ha_tang/http/dinh_tuyen/kho_van/kho_hang.py` và `kien_hang.py` nhận request rồi gọi
    `application/use_cases/`. Hai use case dùng chung hàm gọi procedure trong
-   `application/services/fulfillment.py`.
-4. BE/app/infrastructure/db/session.py cung cấp session MySQL.
+   `ung_dung/dich_vu/kho_van.py`.
+4. BE/application/infrastructure/db/phien_ket_noi.py cung cấp session MySQL.
 5. sql/cms_logistics_fulfillment.sql: 13 procedure kiểm tra quyền, khóa đơn, kiểm tra sức chứa,
    ghi kho/kiện/hàng/lịch sử và đồng bộ trạng thái đơn.
 6. sql/cms_logistics_orders.sql cập nhật quyền đọc WAREHOUSE, số lượng đã đóng/còn lại

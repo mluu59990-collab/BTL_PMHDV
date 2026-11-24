@@ -18,6 +18,8 @@ services:
       - ../sql/cms_logistics_fulfillment.sql:/docker-entrypoint-initdb.d/05_fulfillment.sql:ro
       - ../sql/cms_logistics_payments.sql:/docker-entrypoint-initdb.d/06_payments.sql:ro
       - ../sql/cms_logistics_reports.sql:/docker-entrypoint-initdb.d/07_reports.sql:ro
+      - ../sql/cms_logistics_receivables.sql:/docker-entrypoint-initdb.d/09_receivables.sql:ro
+      - ../sql/cms_logistics_erp.sql:/docker-entrypoint-initdb.d/08_erp.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost --silent"]
       interval: 5s

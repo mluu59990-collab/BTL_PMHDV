@@ -6,7 +6,7 @@ CREATE PROCEDURE sp_report_orders(IN p_actor BIGINT)
 BEGIN
     IF NOT EXISTS(
         SELECT 1 FROM nguoi_dung WHERE ma=p_actor AND trang_thai='ACTIVE'
-        AND vai_tro IN ('ADMIN','WAREHOUSE','ACCOUNTANT')
+        AND vai_tro IN ('ADMIN','MANAGER')
     ) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN'; END IF;
 
     SELECT trang_thai AS status, COUNT(*) AS order_count
@@ -18,7 +18,7 @@ CREATE PROCEDURE sp_report_warehouses(IN p_actor BIGINT)
 BEGIN
     IF NOT EXISTS(
         SELECT 1 FROM nguoi_dung WHERE ma=p_actor AND trang_thai='ACTIVE'
-        AND vai_tro IN ('ADMIN','WAREHOUSE')
+        AND vai_tro IN ('ADMIN','MANAGER')
     ) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN'; END IF;
 
     SELECT k.ma AS warehouse_id, k.ma_kho AS warehouse_code, k.ten AS name,
@@ -35,7 +35,7 @@ CREATE PROCEDURE sp_report_payments(IN p_actor BIGINT, IN p_start DATETIME(6), I
 BEGIN
     IF NOT EXISTS(
         SELECT 1 FROM nguoi_dung WHERE ma=p_actor AND trang_thai='ACTIVE'
-        AND vai_tro IN ('ADMIN','ACCOUNTANT')
+        AND vai_tro IN ('ADMIN','MANAGER')
     ) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN'; END IF;
 
     IF p_start IS NULL OR p_end IS NULL OR p_start >= p_end THEN

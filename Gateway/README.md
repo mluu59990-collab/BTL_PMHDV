@@ -7,7 +7,7 @@ JWT_SECRET_KEY và GATEWAY_SHARED_SECRET phải khớp BE.
 
 Tại thư mục Gateway:
 ```bash
-.venv/bin/python -m uvicorn gateway_app.main:app --host 127.0.0.1 --port 8000 --reload
+.venv/bin/python -m uvicorn gateway_app.khoi_dong:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 Import `postman/Logistics-Gateway.postman_collection.json`, cấu hình mật khẩu thực tế.

@@ -1,0 +1,515 @@
+{
+  "info": {
+    "name": "Logistics — Thanh toán toàn đơn và công nợ",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Collection tạo dữ liệu thử. Cấp admin_username/admin_password bằng environment local. Tiền VND trả về dạng chuỗi. Không gọi dịch vụ thanh toán bên ngoài."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "admin_username",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Đăng nhập quản lý",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.environment.set(\"finance_token\",pm.response.json().access_token);"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set(\"finance_run_key\",\"FIN-\"+Date.now()+\"-\"+Math.random().toString(16).slice(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tạo khách demo",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/customers",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Khách thử công nợ\",\n  \"phone\": \"0901234567\",\n  \"address\": \"Hà Nội\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.environment.set(\"finance_customer\",pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tạo báo giá",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/purchasing/orders",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer_id\": {{finance_customer}},\n  \"kind\": \"QUOTE\",\n  \"items\": [\n    {\n      \"name\": \"Áo demo\",\n      \"quantity\": 2,\n      \"unit_price_cny\": \"50\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.environment.set(\"finance_order\",pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chốt báo giá",
+      "request": {
+        "method": "PUT",
+        "url": "{{base_url}}/purchasing/orders/{{finance_order}}/quote",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cny_to_vnd\": \"3500\",\n  \"purchasing_fee_vnd\": \"20000\",\n  \"shipping_fee_vnd\": \"80000\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xác nhận đặt mua",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/purchasing/orders/{{finance_order}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"SUBMITTED\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xem tổng phải thu 450000",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/purchasing/orders/{{finance_order}}/financial-summary",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Phải thu đủ tiền hàng và phí\",()=>pm.expect(pm.response.json().total_receivable).to.eql(\"450000.00\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ghi nhận khoản thu chờ",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/finance/transactions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer_id\": {{finance_customer}},\n  \"amount\": \"450000\",\n  \"method\": \"BANK_TRANSFER\",\n  \"reference_code\": \"{{finance_run_key}}\",\n  \"idempotency_key\": \"{{finance_run_key}}\",\n  \"occurred_at\": \"2026-11-24T00:00:00Z\",\n  \"reason\": \"Khách trả toàn bộ đơn\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.environment.set(\"finance_payment\",pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pending chưa tính vào đã thu",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/purchasing/orders/{{finance_order}}/financial-summary",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Đã thu vẫn bằng 0\",()=>pm.expect(pm.response.json().net_collected).to.eql(\"0.00\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xác nhận và phân bổ",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/finance/transactions/{{finance_payment}}/confirm",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idempotency_key\": \"ALLOC-{{finance_run_key}}\",\n  \"allocations\": [\n    {\n      \"order_id\": {{finance_order}},\n      \"amount\": \"450000\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gửi lại xác nhận không thu trùng",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/finance/transactions/{{finance_payment}}/confirm",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idempotency_key\": \"ALLOC-{{finance_run_key}}\",\n  \"allocations\": [\n    {\n      \"order_id\": {{finance_order}},\n      \"amount\": \"450000\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Đã thu đủ toàn đơn",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/purchasing/orders/{{finance_order}}/financial-summary",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json(); pm.test(\"Còn thiếu 0\",()=>pm.expect(d.amount_outstanding).to.eql(\"0\")); pm.test(\"Đã thu đúng 450000\",()=>pm.expect(d.net_collected).to.eql(\"450000.00\")); pm.test(\"Trạng thái PAID\",()=>pm.expect(d.financial_status).to.eql(\"PAID\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Công nợ khách",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/customers/{{finance_customer}}/receivables",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lịch sử giao dịch",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/finance/transactions/{{finance_payment}}/history",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Có dấu vết xác nhận\",()=>pm.expect(pm.response.json().items.some(x=>x.action===\"CONFIRM\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Đối soát",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/finance/reconciliation?customer_id={{finance_customer}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{finance_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Không lệch giao dịch cũ\",()=>pm.expect(pm.response.json().metrics.legacy_mismatches).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

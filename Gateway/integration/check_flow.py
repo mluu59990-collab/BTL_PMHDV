@@ -15,20 +15,22 @@ sys.path.insert(0, str(backend))
 os.environ["DEBUG"] = "false"
 os.environ["JWT_SECRET_KEY"] = "integration-jwt-key-" * 4
 os.environ["GATEWAY_SHARED_SECRET"] = "integration-gateway-key-" * 4
-from app.infrastructure import config
+from application.infrastructure import cau_hinh as config
 
 base = config.Settings(_env_file=backend / ".env")
 settings = SimpleNamespace(
     **{**base.model_dump(), "gateway_shared_secret": os.environ["GATEWAY_SHARED_SECRET"]}
 )
 config.get_settings = lambda: settings
-spec = importlib.util.spec_from_file_location("tested_backend", backend / "app/main.py")
+spec = importlib.util.spec_from_file_location(
+    "tested_backend", backend / "application/khoi_dong.py"
+)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-from app.application.use_cases.sessions import DUMMY_HASH
-from app.infrastructure.db.session import get_session
-from gateway_app.app import create_app
-from gateway_app.config import Settings
+from application.application.use_cases.accounts.dang_nhap import DUMMY_HASH
+from application.infrastructure.db.phien_ket_noi import get_session
+from gateway_app.cau_hinh import Settings
+from gateway_app.dieu_phoi import create_app
 
 user = {
     "id": 1,

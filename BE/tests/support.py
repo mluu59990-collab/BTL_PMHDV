@@ -59,7 +59,7 @@ def free_port():
         return sock.getsockname()[1]
 
 
-async def run_postman(collection_name):
+async def run_postman(collection_name, admin_password="Strong@123456"):
     """Start isolated servers using the caller's temporary DATABASE_URL."""
     if not shutil.which("postman"):
         raise RuntimeError("Postman CLI chưa được cài")
@@ -76,8 +76,8 @@ async def run_postman(collection_name):
     ):
         try:
             for directory, module, port in [
-                ("BE", "app.main:app", backend_port),
-                ("Gateway", "gateway_app.main:app", gateway_port),
+                ("BE", "application.khoi_dong:app", backend_port),
+                ("Gateway", "gateway_app.khoi_dong:app", gateway_port),
             ]:
                 log = stack.enter_context(
                     await asyncio.to_thread(Path(folder, f"{directory}.log").open, "w+")
@@ -123,7 +123,7 @@ async def run_postman(collection_name):
                 "--env-var",
                 "admin_username=admin",
                 "--env-var",
-                "admin_password=Strong@123456",
+                f"admin_password={admin_password}",
                 "--no-report-events",
                 cwd=ROOT,
                 stdout=asyncio.subprocess.PIPE,

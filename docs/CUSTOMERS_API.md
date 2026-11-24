@@ -67,15 +67,15 @@ CUSTOMER không được xem hồ sơ đã ngừng hoạt động kể cả gử
 
 ## Luồng code
 
-Logic nghiệp vụ nằm trong `BE/app/application/use_cases/customers.py`.
+Logic nghiệp vụ nằm trong `BE/application/application/use_cases/customers/khach_hang.py`.
 
-1. `Gateway/gateway_app/app.py`: kiểm tra JWT, thêm khóa nội bộ, chuyển request tới BE.
+1. `Gateway/gateway_app/dieu_phoi.py`: kiểm tra JWT, thêm khóa nội bộ, chuyển request tới BE.
    /customers không nằm trong PUBLIC_ROUTES nên tự được bảo vệ.
-2. `BE/app/infrastructure/http/server.py`: middleware kiểm tra khóa; current_user trong BE/app/infrastructure/http/auth.py đọc trạng thái/vai trò từ DB;
+2. `BE/application/infrastructure/http/may_chu.py`: middleware kiểm tra khóa; current_user trong BE/application/infrastructure/http/xac_thuc.py đọc trạng thái/vai trò từ DB;
    include_router(create_customer_router(current_user)) đăng ký API khách hàng.
-3. `BE/app/infrastructure/http/routes/customers.py`: reader/writer kiểm tra vai trò, CustomerCreate/CustomerUpdate
+3. `BE/application/infrastructure/http/routes/customers/khach_hang.py`: reader/writer kiểm tra vai trò, CustomerCreate/CustomerUpdate
    kiểm tra JSON, gọi CALL sp_* bằng tham số. Lỗi SQL chuyển thành 403/404/409/422.
-4. `BE/app/infrastructure/db/session.py`: cung cấp AsyncSession dùng DATABASE_URL từ config/.env.
+4. `BE/application/infrastructure/db/phien_ket_noi.py`: cung cấp AsyncSession dùng DATABASE_URL từ config/.env.
 5. `sql/cms_logistics_customers.sql`: định nghĩa 5 procedure list/get/create/update/deactivate;
    kiểm tra lại vai trò và phạm vi trong SQL, dùng ma_nguoi_dung/ma_nhan_vien_phu_trach.
 6. MySQL đọc/ghi khach_hang; API ghi commit khi thành công, rollback khi lỗi, trả JSON qua Gateway.

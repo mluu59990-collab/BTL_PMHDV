@@ -53,7 +53,6 @@ CREATE TABLE IF NOT EXISTS `don_hang` (
 
 CREATE TABLE IF NOT EXISTS `khach_hang` (
   `ma` bigint NOT NULL AUTO_INCREMENT,
-  `ma_nguoi_dung` bigint DEFAULT NULL,
   `ten` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `so_dien_thoai` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `email` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -63,9 +62,7 @@ CREATE TABLE IF NOT EXISTS `khach_hang` (
   `ngay_tao` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `ngay_cap_nhat` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (`ma`),
-  UNIQUE KEY `ma_nguoi_dung` (`ma_nguoi_dung`),
   KEY `ma_nhan_vien_phu_trach` (`ma_nhan_vien_phu_trach`),
-  CONSTRAINT `khach_hang_ibfk_1` FOREIGN KEY (`ma_nguoi_dung`) REFERENCES `nguoi_dung` (`ma`),
   CONSTRAINT `khach_hang_ibfk_2` FOREIGN KEY (`ma_nhan_vien_phu_trach`) REFERENCES `nguoi_dung` (`ma`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -147,13 +144,12 @@ CREATE TABLE IF NOT EXISTS `nguoi_dung` (
   `mat_khau_bam` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `vai_tro` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `trang_thai` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ACTIVE',
-  `lan_dang_nhap_cuoi` datetime(6) DEFAULT NULL,
   `ngay_tao` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `ngay_cap_nhat` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (`ma`),
   UNIQUE KEY `ten_dang_nhap` (`ten_dang_nhap`),
   UNIQUE KEY `email` (`email`),
-  CONSTRAINT `nguoi_dung_chk_1` CHECK ((`vai_tro` in (_utf8mb4'ADMIN',_utf8mb4'SALE',_utf8mb4'WAREHOUSE',_utf8mb4'ACCOUNTANT',_utf8mb4'CUSTOMER'))),
+  CONSTRAINT `nguoi_dung_chk_1` CHECK ((`vai_tro` in (_utf8mb4'ADMIN',_utf8mb4'SALE',_utf8mb4'MANAGER'))),
   CONSTRAINT `nguoi_dung_chk_2` CHECK ((`trang_thai` in (_utf8mb4'ACTIVE',_utf8mb4'INACTIVE',_utf8mb4'LOCKED')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

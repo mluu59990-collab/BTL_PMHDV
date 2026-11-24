@@ -130,14 +130,14 @@ payment_status:
 
 ## Luồng code
 
-Logic nghiệp vụ nằm trong `BE/app/application/use_cases/payments.py`.
+Logic nghiệp vụ nằm trong `BE/application/application/use_cases/finance/thanh_toan.py`.
 
-1. Gateway/gateway_app/app.py kiểm tra access token, thêm khóa nội bộ và chuyển request.
-2. BE/app/infrastructure/http/server.py kiểm tra khóa, current_user trong BE/app/infrastructure/http/auth.py xác thực và đọc tài khoản từ DB;
+1. Gateway/gateway_app/dieu_phoi.py kiểm tra access token, thêm khóa nội bộ và chuyển request.
+2. BE/application/infrastructure/http/may_chu.py kiểm tra khóa, current_user trong BE/application/infrastructure/http/xac_thuc.py xác thực và đọc tài khoản từ DB;
    include_router(create_payment_router(current_user)) gắn router thanh toán.
-3. BE/app/infrastructure/http/routes/payments.py: PaymentCreate kiểm tra JSON, reader/writer kiểm tra vai trò,
+3. BE/application/infrastructure/http/routes/finance/thanh_toan.py: PaymentCreate kiểm tra JSON, reader/writer kiểm tra vai trò,
    record_payment gọi procedure, commit/rollback và trả 201/200 theo replayed.
-4. BE/app/infrastructure/db/session.py cấp session theo DATABASE_URL.
+4. BE/application/infrastructure/db/phien_ket_noi.py cấp session theo DATABASE_URL.
 5. sql/cms_logistics_payments.sql có 6 procedure: sp_payment_actor,
    sp_lock_payment_order, sp_get_payment, sp_list_payments, sp_order_payment_summary, sp_record_payment.
 6. Procedure khóa tài khoản → khách hàng → đơn trước khi tính số dư và thêm giao dịch;

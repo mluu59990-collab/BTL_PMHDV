@@ -1,0 +1,8 @@
+"""Dữ liệu đầu vào cho dang nhap."""
+
+from pydantic import BaseModel, Field
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=50)
+    password: str = Field(min_length=1, max_length=128)

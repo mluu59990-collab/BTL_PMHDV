@@ -109,14 +109,14 @@ lệch tiến độ thực tế của kiện. Xem [FULFILLMENT_API.md](FULFILLME
 
 ## Luồng code
 
-Logic nghiệp vụ nằm trong `BE/app/application/use_cases/orders.py`.
+Logic nghiệp vụ nằm trong `BE/application/application/use_cases/orders/don_hang.py`.
 
-1. Gateway/gateway_app/app.py kiểm tra JWT, thêm x-gateway-key và chuyển /orders sang BE.
-2. BE/app/infrastructure/http/server.py kiểm tra khóa nội bộ; current_user trong BE/app/infrastructure/http/auth.py đọc trạng thái/vai trò hiện tại từ DB;
+1. Gateway/gateway_app/dieu_phoi.py kiểm tra JWT, thêm x-gateway-key và chuyển /orders sang BE.
+2. BE/application/infrastructure/http/may_chu.py kiểm tra khóa nội bộ; current_user trong BE/application/infrastructure/http/xac_thuc.py đọc trạng thái/vai trò hiện tại từ DB;
    include_router(create_order_router(current_user)) đăng ký các API đơn.
-3. BE/app/infrastructure/http/routes/orders.py: OrderCreate/OrderUpdate/OrderStatusUpdate kiểm tra JSON; reader/writer
+3. BE/application/infrastructure/http/routes/orders/don_hang.py: OrderCreate/OrderUpdate/OrderStatusUpdate kiểm tra JSON; reader/writer
    kiểm tra vai trò. Hàm route gọi CALL sp_* với actor lấy từ tài khoản đã xác thực.
-4. BE/app/infrastructure/db/session.py cung cấp AsyncSession kết nối DATABASE_URL.
+4. BE/application/infrastructure/db/phien_ket_noi.py cung cấp AsyncSession kết nối DATABASE_URL.
 5. sql/cms_logistics_orders.sql định nghĩa 5 procedure nghiệp vụ và 3 helper:
    sp_order_actor (kiểm tra tài khoản), sp_lock_order (khóa và kiểm tra phạm vi ghi),
    sp_insert_order_items (kiểm tra và thêm hàng). Quyền còn được kiểm tra tại SQL.

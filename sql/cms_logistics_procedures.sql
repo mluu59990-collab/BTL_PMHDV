@@ -25,14 +25,17 @@ BEGIN
 END$$
 DELIMITER ;
 
--- Đăng ký công khai luôn tạo CUSTOMER; không nhận vai trò từ client.
+-- Tạo tài khoản nhân viên qua API được quản lý bảo vệ.
 DELIMITER $$
 DROP PROCEDURE IF EXISTS sp_register_user$$
 CREATE PROCEDURE sp_register_user(IN p_username VARCHAR(50), IN p_email VARCHAR(255),
-    IN p_full_name VARCHAR(150), IN p_phone VARCHAR(20), IN p_password_hash VARCHAR(255))
+    IN p_full_name VARCHAR(150), IN p_phone VARCHAR(20), IN p_password_hash VARCHAR(255), IN p_role VARCHAR(20))
 BEGIN
+    IF p_role IS NULL OR p_role NOT IN ('ADMIN','MANAGER','SALE') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN';
+    END IF;
     INSERT INTO nguoi_dung(ten_dang_nhap,email,ho_ten,so_dien_thoai,mat_khau_bam,vai_tro,trang_thai)
-    VALUES(p_username,p_email,p_full_name,p_phone,p_password_hash,'CUSTOMER','ACTIVE');
+    VALUES(p_username,p_email,p_full_name,p_phone,p_password_hash,p_role,'ACTIVE');
     SELECT ma AS id, ten_dang_nhap AS username, ho_ten AS full_name, vai_tro AS role, trang_thai AS status FROM nguoi_dung WHERE ma=LAST_INSERT_ID();
 END$$
 DELIMITER ;
@@ -54,7 +57,6 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='PASSWORD_CHANGED';
     END IF;
     INSERT INTO ma_lam_moi(ma_nguoi_dung,ma_dinh_danh_token,ngay_het_han) VALUES(p_user_id,p_jti,p_expires);
-    UPDATE nguoi_dung SET lan_dang_nhap_cuoi=UTC_TIMESTAMP(6) WHERE ma=p_user_id;
     SELECT ma AS id, ten_dang_nhap AS username, ho_ten AS full_name, vai_tro AS role, trang_thai AS status FROM nguoi_dung WHERE ma=p_user_id;
 END$$
 DROP PROCEDURE IF EXISTS sp_rotate_refresh$$
@@ -105,14 +107,14 @@ BEGIN
     -- API không xóa tài khoản; hàng khóa này ổn định giữa các lần đổi quyền.
     SELECT ma INTO v_lock FROM nguoi_dung ORDER BY ma LIMIT 1 FOR UPDATE;
     SELECT vai_tro,trang_thai INTO v_actor_role,v_actor_status FROM nguoi_dung WHERE ma=p_actor FOR UPDATE;
-    IF v_actor_role <> 'ADMIN' OR v_actor_status <> 'ACTIVE' OR v_actor_role IS NULL THEN
+    IF v_actor_role NOT IN ('ADMIN','MANAGER') OR v_actor_status <> 'ACTIVE' OR v_actor_role IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN';
     END IF;
     SELECT vai_tro,trang_thai INTO v_role,v_status FROM nguoi_dung WHERE ma=p_id FOR UPDATE;
     IF v_role IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='NOT_FOUND'; END IF;
-    IF v_role='ADMIN' AND v_status='ACTIVE' AND
-       (COALESCE(p_role,v_role)<>'ADMIN' OR COALESCE(p_status,v_status)<>'ACTIVE') THEN
-        SELECT COUNT(*) INTO v_count FROM nguoi_dung WHERE vai_tro='ADMIN' AND trang_thai='ACTIVE';
+    IF v_role IN ('ADMIN','MANAGER') AND v_status='ACTIVE' AND
+       (COALESCE(p_role,v_role) NOT IN ('ADMIN','MANAGER') OR COALESCE(p_status,v_status)<>'ACTIVE') THEN
+        SELECT COUNT(*) INTO v_count FROM nguoi_dung WHERE vai_tro IN ('ADMIN','MANAGER') AND trang_thai='ACTIVE';
         IF v_count <= 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='LAST_ADMIN'; END IF;
     END IF;
     UPDATE nguoi_dung SET vai_tro=COALESCE(p_role,vai_tro),trang_thai=COALESCE(p_status,trang_thai),ngay_cap_nhat=UTC_TIMESTAMP(6) WHERE ma=p_id;
@@ -163,7 +165,7 @@ BEGIN
     IF NOT (IS_USED_LOCK(v_lock) <=> CONNECTION_ID()) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='BOOTSTRAP_LOCK_REQUIRED';
     END IF;
-    IF EXISTS(SELECT 1 FROM nguoi_dung WHERE vai_tro='ADMIN') THEN
+    IF EXISTS(SELECT 1 FROM nguoi_dung WHERE vai_tro IN ('ADMIN','MANAGER')) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='ADMIN_EXISTS';
     END IF;
     INSERT INTO nguoi_dung(ten_dang_nhap,ho_ten,mat_khau_bam,vai_tro,trang_thai)
