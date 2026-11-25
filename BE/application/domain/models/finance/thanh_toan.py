@@ -27,9 +27,8 @@ Reference = Annotated[
 ]
 
 
-class PaymentCreate(BaseModel):
+class PaymentInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    order_id: PositiveID
     amount: Amount
     method: PaymentMethod
     reference_code: Reference
@@ -38,3 +37,7 @@ class PaymentCreate(BaseModel):
     @classmethod
     def uppercase_reference(cls, value):
         return value.upper()
+
+
+class PaymentCreate(PaymentInput):
+    order_id: PositiveID

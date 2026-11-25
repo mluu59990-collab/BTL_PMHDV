@@ -5,11 +5,11 @@ import asyncio
 from getpass import getpass
 
 from pydantic import BaseModel, Field, ValidationError
-from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from application.domain.models.common.kiem_tra import Name
+from application.infrastructure.db.thu_tuc import procedure_statement
 from application.infrastructure.security.mat_khau import Argon2PasswordHasher
 
 
@@ -23,15 +23,12 @@ async def create_initial_admin(engine: AsyncEngine, admin: AdminInput) -> int:
     password_hash = await Argon2PasswordHasher().hash(admin.password)
     async with engine.connect() as conn:
         # MySQL advisory locks also serialize calls when nguoi_dung is empty.
-        lock_name = await conn.scalar(
-            text("SELECT SHA2(CONCAT(DATABASE(), '-initial-admin'), 256)")
-        )
-        locked = await conn.scalar(text("SELECT GET_LOCK(:name, 10)"), {"name": lock_name})
+        locked = await conn.scalar(procedure_statement("CALL sp_acquire_initial_admin_lock()"))
         if locked != 1:
             raise RuntimeError("Không lấy được khóa khởi tạo ADMIN. Hãy thử lại.")
         try:
             result = await conn.execute(
-                text("CALL sp_bootstrap_admin(:username,:full_name,:password_hash)"),
+                procedure_statement("CALL sp_bootstrap_admin(:username,:full_name,:password_hash)"),
                 {
                     "username": admin.username,
                     "full_name": admin.full_name,
@@ -43,7 +40,7 @@ async def create_initial_admin(engine: AsyncEngine, admin: AdminInput) -> int:
             return user_id
         finally:
             await conn.rollback()
-            await conn.execute(text("DO RELEASE_LOCK(:name)"), {"name": lock_name})
+            await conn.execute(procedure_statement("CALL sp_release_initial_admin_lock()"))
 
 
 async def run(admin: AdminInput) -> int:

@@ -1,4 +1,4 @@
--- Báo cáo chỉ đọc, dùng 10 bảng hiện có.
+-- Báo cáo chỉ đọc, dùng dữ liệu đơn vận chuyển, kiện và sổ thu/hoàn.
 USE cms_logistics;
 DELIMITER $$
 DROP PROCEDURE IF EXISTS sp_report_orders$$

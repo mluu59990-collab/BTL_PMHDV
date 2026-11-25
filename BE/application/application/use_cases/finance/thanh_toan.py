@@ -1,12 +1,10 @@
-"""Ghi nhận thu/hoàn phí vận chuyển, sổ giao dịch bất biến và số dư theo đơn."""
+"""Thu/hoàn toàn bộ đơn mua và cước đơn vận chuyển độc lập."""
 
 from collections.abc import Mapping
 from datetime import timezone
 from typing import Any
 
-from pydantic import (
-    AwareDatetime,
-)
+from pydantic import AwareDatetime
 
 from application.application.services.du_lieu_thanh_toan import payment_row
 from application.domain.models.common.kiem_tra import PositiveID
@@ -17,7 +15,6 @@ from application.domain.models.finance.thanh_toan import (
 )
 from application.domain.ngoai_le import ProcedureError, UseCaseError
 from application.domain.ports.co_so_du_lieu import ProcedureSession
-from application.infrastructure.cau_hinh import get_settings
 
 
 def payment_error(exc):
@@ -34,8 +31,11 @@ def payment_error(exc):
             "NOT_FOUND": (404, "Không tìm thấy đơn hoặc giao dịch trong phạm vi truy cập"),
             "INVALID_PAYMENT": (422, "Dữ liệu giao dịch không hợp lệ"),
             "REFERENCE_CONFLICT": (409, "Mã tham chiếu đã tồn tại nhưng thông tin giao dịch khác"),
-            "ORDER_NOT_PAYABLE": (409, "Chỉ thu tiền cho đơn CONFIRMED, SHIPPING hoặc DELIVERED"),
-            "OVERPAYMENT": (409, "Số tiền thu vượt phí vận chuyển còn phải thu"),
+            "ORDER_NOT_PAYABLE": (
+                409,
+                "Đơn chưa ở bước được thu tiền; đơn mua cần SUBMITTED hoặc PURCHASED trở đi",
+            ),
+            "OVERPAYMENT": (409, "Số tiền thu vượt tổng tiền còn phải thu"),
             "OVER_REFUND": (409, "Số tiền hoàn vượt số đã thu ròng"),
             "LEDGER_INCONSISTENT": (
                 409,
@@ -61,13 +61,10 @@ async def read_one(session, statement, params):
 async def record_payment(session, actor, body, transaction_type):
     try:
         result = await session.call(
-            "CALL sp_record_payment(:actor,:order_id,:amount,:type,:method,:reference_code)",
+            "CALL sp_record_shipment_payment(:actor,:order_id,:amount,:type,:method,:reference_code)",
             {"actor": actor["id"], "type": transaction_type, **body.model_dump(mode="json")},
         )
         row = payment_row(result.mappings().one())
-        if get_settings().receivables_enabled:
-            finance = session.receivables(actor)
-            await finance.sync_shipping(body.order_id)
         await session.commit()
         return row
     except ProcedureError as exc:
@@ -89,6 +86,7 @@ async def list_payments(
     actor: Mapping[str, Any],
     session: ProcedureSession,
     order_id: PositiveID | None,
+    purchase_id: PositiveID | None,
     transaction_type: TransactionType | None,
     method: PaymentMethod | None,
     date_from: AwareDatetime | None,
@@ -97,11 +95,12 @@ async def list_payments(
     limit: int,
     offset: int,
 ):
-    if date_from and date_to and date_from > date_to:
+    if date_from and date_to and (date_from > date_to):
         raise UseCaseError(422, "date_from không được sau date_to")
     params = {
         "actor": actor["id"],
         "order": order_id,
+        "purchase": purchase_id,
         "type": transaction_type,
         "method": method,
         "start": date_from.astimezone(timezone.utc).replace(tzinfo=None) if date_from else None,
@@ -112,7 +111,7 @@ async def list_payments(
     }
     try:
         result = await session.call(
-            "CALL sp_list_payments(:actor,:order,:type,:method,:start,:end,:search,:limit,:offset)",
+            "CALL sp_list_money_entries(:actor,:order,:purchase,:type,:method,:start,:end,:search,:limit,:offset)",
             params,
         )
         return {
@@ -127,13 +126,40 @@ async def list_payments(
 
 async def get_payment(payment_id: int, actor: Mapping[str, Any], session: ProcedureSession):
     return await read_one(
-        session, "CALL sp_get_payment(:actor,:id)", {"actor": actor["id"], "id": payment_id}
+        session, "CALL sp_get_money_entry(:actor,:id)", {"actor": actor["id"], "id": payment_id}
     )
 
 
 async def order_payment_summary(order_id: int, actor: Mapping[str, Any], session: ProcedureSession):
     return await read_one(
         session,
-        "CALL sp_order_payment_summary(:actor,:order)",
+        "CALL sp_shipment_payment_summary(:actor,:order)",
         {"actor": actor["id"], "order": order_id},
     )
+
+
+async def purchase_payment_summary(purchase_id, actor, session):
+    return await read_one(
+        session,
+        "CALL sp_purchase_payment_summary(:actor,:purchase)",
+        {"actor": actor["id"], "purchase": purchase_id},
+    )
+
+
+async def record_purchase_payment(purchase_id, body, actor, session, transaction_type):
+    try:
+        result = await session.call(
+            "CALL sp_record_purchase_payment(:actor,:purchase,:amount,:type,:method,:reference_code)",
+            {
+                "actor": actor["id"],
+                "purchase": purchase_id,
+                "type": transaction_type,
+                **body.model_dump(mode="json"),
+            },
+        )
+        row = payment_row(result.mappings().one())
+        await session.commit()
+        return row
+    except ProcedureError as exc:
+        await session.rollback()
+        payment_error(exc)

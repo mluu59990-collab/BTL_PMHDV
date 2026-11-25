@@ -15,21 +15,7 @@ from application.domain.models.common.kieu_dung_chung import (
     ShortText,
 )
 
-PurchaseStatus = Literal[
-    "DRAFT",
-    "CHECK_RATE",
-    "QUOTED",
-    "SUBMITTED",
-    "WAIT_ACCOUNTANT",
-    "PURCHASED",
-    "SHOP_DISPATCHED",
-    "CN_WAREHOUSE",
-    "VN_WAREHOUSE",
-    "RECEIVED",
-    "COMPLETED",
-    "ON_HOLD",
-    "CANCELLED",
-]
+PurchaseStatus = Literal["DRAFT", "QUOTED", "SUBMITTED", "PURCHASED", "COMPLETED", "CANCELLED"]
 
 
 class PurchaseLine(Input):

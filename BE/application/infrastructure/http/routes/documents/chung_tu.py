@@ -11,30 +11,25 @@ from application.application.use_cases.documents import chung_tu as use_case
 from application.domain.models.common.kiem_tra import PositiveID
 from application.domain.models.common.kieu_dung_chung import Code
 from application.domain.models.documents.chung_tu import (
-    AssignApprover,
     ContractCreate,
     ContractDetails,
     ContractStatus,
     ContractTransition,
     CustomsCreate,
     CustomsEntry,
-    DeclarationEstimate,
     InvoiceCreate,
     InvoiceCustomer,
     InvoiceCustomerCreate,
     InvoiceDetails,
     InvoiceStatus,
     InvoiceTransition,
-    LccFee,
     PartnerKind,
     TradePartner,
     TradePartnerCreate,
-    Vehicle,
 )
 from application.domain.ports.luu_ho_so import Registry
 from application.infrastructure.http.duong_dan_ho_so import record_routes
 from application.infrastructure.http.phu_thuoc_ho_so import (
-    Admin,
     Documents,
     Finance,
     Limit,
@@ -47,7 +42,6 @@ from application.infrastructure.http.xuat_du_lieu import EXPORT_LIMIT, record_co
 
 router = APIRouter(prefix="/documents", tags=["Chứng từ"])
 docs_access = require_roles("ADMIN", "MANAGER", "SALE")
-finance_access = require_roles("ADMIN", "MANAGER")
 
 
 @router.get("/partners")
@@ -137,31 +131,6 @@ async def update_invoice_customer(
 @router.delete("/invoice-customers/{record_id}")
 async def deactivate_invoice_customer(record_id: PositiveID, store: Store, actor: Finance):
     return await use_case.deactivate_master(store, Registry.INVOICE_CUSTOMER, actor, record_id)
-
-
-@router.get("/lcc-rates")
-async def list_lcc(
-    store: Store,
-    actor: Documents,
-    vehicle: Vehicle | None = None,
-    limit: Limit = 50,
-    offset: Offset = 0,
-):
-    return {
-        "items": await store.list(
-            Registry.LCC, fields={"vehicle": vehicle}, limit=limit, offset=offset
-        )
-    }
-
-
-@router.put("/lcc-rates/{vehicle}")
-async def update_lcc(vehicle: Vehicle, body: LccFee, store: Store, actor: Finance):
-    return await use_case.set_lcc(store, vehicle, actor, body)
-
-
-@router.post("/declaration-estimates")
-async def estimate_declaration(body: DeclarationEstimate, store: Store, actor: Documents):
-    return await use_case.evaluate(store, body)
 
 
 async def customs_rows(
@@ -274,7 +243,7 @@ async def export_customs(
                 ("Tên tiếng Anh", "name_en"),
                 ("Model", "model"),
                 ("SL", "quantity"),
-                ("ĐVT", "unit_code"),
+                ("ĐVT", "unit"),
                 ("Đơn giá USD", "unit_value_usd"),
                 ("Tỷ giá", "usd_to_vnd"),
                 ("Trị giá khai VND", "customs_value_vnd"),
@@ -301,13 +270,6 @@ async def get_customs(record_id: PositiveID, store: Store, actor: Documents):
 @router.put("/customs-entries/{record_id}")
 async def amend_customs(record_id: PositiveID, body: CustomsEntry, store: Store, actor: Finance):
     return await use_case.amend_customs(store, actor, record_id, body)
-
-
-@router.put("/approvers")
-async def set_approver(body: AssignApprover, store: Store, actor: Admin):
-    await store.set_approver(body.user_id, body.permission, body.enabled)
-    await store.commit()
-    return body
 
 
 @router.get("/contracts")
@@ -414,11 +376,10 @@ async def print_contract(record_id: PositiveID, store: Store, actor: Documents):
         ("Điều khoản", data["terms"]),
     ]
     content = "".join(
-        f"<dt>{label}</dt><dd>{escape(str(value or '—'))}</dd>" for label, value in fields
+        (f"<dt>{label}</dt><dd>{escape(str(value or '—'))}</dd>" for label, value in fields)
     )
     return HTMLResponse(
-        f'<!doctype html><html lang="vi"><meta charset="utf-8"><title>Hợp đồng</title><body>'
-        f"<h1>{escape(data['title'])}</h1><dl>{content}</dl></body></html>",
+        f"""<!doctype html><html lang="vi"><meta charset="utf-8"><title>Hợp đồng</title><body><h1>{escape(data["title"])}</h1><dl>{content}</dl></body></html>""",
         headers={"Content-Security-Policy": "default-src 'none'", "Cache-Control": "no-store"},
     )
 
@@ -509,11 +470,11 @@ async def transition_invoice(
     return await use_case.transition_invoice(store, actor, record_id, body)
 
 
-for path, entity, writer, attachment in (
-    ("/partners", Registry.PARTNER, docs_access, False),
-    ("/invoice-customers", Registry.INVOICE_CUSTOMER, docs_access, False),
-    ("/contracts", Registry.CONTRACT, docs_access, True),
-    ("/customs-entries", Registry.CUSTOMS, docs_access, True),
-    ("/invoices", Registry.INVOICE, finance_access, True),
+for path, entity in (
+    ("/partners", Registry.PARTNER),
+    ("/invoice-customers", Registry.INVOICE_CUSTOMER),
+    ("/contracts", Registry.CONTRACT),
+    ("/customs-entries", Registry.CUSTOMS),
+    ("/invoices", Registry.INVOICE),
 ):
-    router.include_router(record_routes(path, entity, docs_access, writer, attachments=attachment))
+    router.include_router(record_routes(path, entity, docs_access))

@@ -1,0 +1,1537 @@
+{
+  "info": {
+    "name": "Logistics — 23 bảng",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Sinh từ OpenAPI BE; body mẫu đã kiểm tra Pydantic. Dùng thủ công theo luồng, không Run All vào DB thật. Nhập password ở biến local, đăng nhập rồi thay các ID theo response. Không có mật khẩu thật hoặc token được lưu trong repo."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "admin",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customer_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "warehouse_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "package_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "payment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "purchase_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "record_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Tài khoản",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/health",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "POST /auth/register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/register",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"SALE\",\n  \"username\": \"sale_demo\",\n  \"password\": \"Demo@123456\",\n  \"full_name\": \"Nhân viên SALE Demo\",\n  \"email\": \"sale.demo@example.com\",\n  \"phone\": \"0901234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set(\"access_token\", data.access_token);",
+                  "  pm.collectionVariables.set(\"refresh_token\", data.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/refresh",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/refresh",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set(\"access_token\", data.access_token);",
+                  "  pm.collectionVariables.set(\"refresh_token\", data.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/logout",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /auth/me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/auth/me",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PATCH /auth/me",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/me",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Nhân viên SALE đã cập nhật\",\n  \"phone\": \"0901234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/change-password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/change-password",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"Demo@123456\",\n  \"new_password\": \"Demo@654321\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /auth/permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/auth/permissions",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/users",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PATCH /users/{user_id}/access",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/users/{{user_id}}/access",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"SALE\",\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "GET /customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/customers",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /customers/{customer_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/customers/{{customer_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "POST /customers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/customers",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyễn Văn An\",\n  \"phone\": \"0901234567\",\n  \"address\": \"Hà Nội\",\n  \"email\": \"an.demo@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /customers/{customer_id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/customers/{{customer_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"Địa chỉ mới tại Hà Nội\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /customers/{customer_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/customers/{{customer_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "POST /orders",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/orders",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": 1,\n  \"recipient_name\": \"Nguyễn Văn An\",\n  \"recipient_phone\": \"0901234567\",\n  \"recipient_address\": \"Hà Nội\",\n  \"items\": [\n    {\n      \"name\": \"Áo thun\",\n      \"quantity\": 500\n    }\n  ],\n  \"shipping_fee\": \"80000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/orders",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /orders/{order_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/orders/{{order_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PATCH /orders/{order_id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/orders/{{order_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Cập nhật ghi chú\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /orders/{order_id}/status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/orders/{{order_id}}/status",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Warehouses and Packages",
+      "item": [
+        {
+          "name": "GET /warehouses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/warehouses",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /warehouses/{warehouse_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/warehouses/{{warehouse_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "POST /packages",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/packages",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"weight_kg\": \"100.000\",\n  \"length_cm\": \"100.00\",\n  \"width_cm\": \"80.00\",\n  \"height_cm\": \"80.00\",\n  \"items\": [\n    {\n      \"order_item_id\": 1,\n      \"quantity\": 500\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /packages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/packages",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /packages/{package_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/packages/{{package_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PATCH /packages/{package_id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/packages/{{package_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weight_kg\": \"100.000\",\n  \"length_cm\": \"100.00\",\n  \"width_cm\": \"80.00\",\n  \"height_cm\": \"80.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /packages/{package_id}/status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/packages/{{package_id}}/status",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_WAREHOUSE\",\n  \"warehouse_id\": 1,\n  \"note\": \"Nhập kho Trung Quốc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /packages/{package_id}/history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/packages/{{package_id}}/history",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "POST /payments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/payments",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"amount\": \"80000\",\n  \"method\": \"BANK_TRANSFER\",\n  \"reference_code\": \"GD-CUOC-DEMO-001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /payments/refunds",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/payments/refunds",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"amount\": \"80000\",\n  \"method\": \"BANK_TRANSFER\",\n  \"reference_code\": \"GD-CUOC-DEMO-001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/payments",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /payments/{payment_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/payments/{{payment_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /orders/{order_id}/payment-summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/orders/{{order_id}}/payment-summary",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /purchasing/orders/{purchase_id}/payment-summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/purchasing/orders/{{purchase_id}}/payment-summary",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "POST /purchasing/orders/{purchase_id}/payments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/purchasing/orders/{{purchase_id}}/payments",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"17600000\",\n  \"method\": \"BANK_TRANSFER\",\n  \"reference_code\": \"THU-DEMO-001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /purchasing/orders/{purchase_id}/refunds",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/purchasing/orders/{{purchase_id}}/refunds",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"17600000\",\n  \"method\": \"BANK_TRANSFER\",\n  \"reference_code\": \"THU-DEMO-001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "GET /reports/orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/reports/orders",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /reports/warehouses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/reports/warehouses",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /reports/payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/reports/payments?date_from=2026-01-01T00:00:00Z&date_to=2027-01-01T00:00:00Z",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sản phẩm",
+      "item": [
+        {
+          "name": "GET /catalog/products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/catalog/products",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /catalog/products/export",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/catalog/products/export",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "POST /catalog/products",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/catalog/products",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"SP-DEMO-001\",\n  \"name_vi\": \"Áo thun\",\n  \"name_en\": \"T-shirt\",\n  \"hs_code\": \"61091000\",\n  \"country_code\": \"CN\",\n  \"unit\": \"Cái\",\n  \"category\": \"May mặc\",\n  \"declaration_status\": \"DECLARED\",\n  \"declared_price_usd\": \"2.00\",\n  \"customer_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /catalog/products/{record_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/catalog/products/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PUT /catalog/products/{record_id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/catalog/products/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name_vi\": \"Áo thun\",\n  \"name_en\": \"T-shirt\",\n  \"hs_code\": \"61091000\",\n  \"country_code\": \"CN\",\n  \"unit\": \"Cái\",\n  \"category\": \"May mặc\",\n  \"declaration_status\": \"DECLARED\",\n  \"declared_price_usd\": \"2.00\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /catalog/products/{record_id}/history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/catalog/products/{{record_id}}/history",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Đặt hàng",
+      "item": [
+        {
+          "name": "POST /purchasing/orders",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/purchasing/orders",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"name\": \"Áo thun\",\n      \"quantity\": 500,\n      \"unit_price_cny\": \"10.00\"\n    }\n  ],\n  \"customer_id\": 1,\n  \"kind\": \"ORDER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /purchasing/orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/purchasing/orders",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /purchasing/orders/{order_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/purchasing/orders/{{order_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PUT /purchasing/orders/{order_id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/purchasing/orders/{{order_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"name\": \"Áo thun\",\n      \"quantity\": 500,\n      \"unit_price_cny\": \"10.00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PUT /purchasing/orders/{order_id}/quote",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/purchasing/orders/{{order_id}}/quote",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cny_to_vnd\": \"3500\",\n  \"purchasing_fee_vnd\": \"20000\",\n  \"shipping_fee_vnd\": \"80000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /purchasing/orders/{order_id}/status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/purchasing/orders/{{order_id}}/status",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SUBMITTED\",\n  \"note\": \"Khách xác nhận báo giá\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /purchasing/orders/{order_id}/history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/purchasing/orders/{{order_id}}/history",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PUT /purchasing/orders/{order_id}/shipment",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/purchasing/orders/{{order_id}}/shipment",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipment_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /purchasing/orders/{order_id}/tracking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/purchasing/orders/{{order_id}}/tracking",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tracking_code\": \"TRACK-DEMO-001\",\n  \"carrier\": \"Hãng vận chuyển mẫu\",\n  \"status\": \"Dữ liệu mẫu\",\n  \"occurred_at\": \"2026-11-24T09:00:00+07:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /purchasing/orders/{order_id}/tracking",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/purchasing/orders/{{order_id}}/tracking",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "POST /purchasing/orders/{order_id}/shipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/purchasing/orders/{{order_id}}/shipment",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipient_name\": \"Nguyễn Văn An\",\n  \"recipient_phone\": \"0901234567\",\n  \"recipient_address\": \"Hà Nội\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chứng từ",
+      "item": [
+        {
+          "name": "GET /documents/partners",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/partners",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "POST /documents/partners",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/partners",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"XK-DEMO-001\",\n  \"customer_id\": 1,\n  \"name\": \"Đơn vị xuất khẩu mẫu\",\n  \"partner_type\": \"EXPORTER\",\n  \"address\": \"Trung Quốc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /documents/partners/{record_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/partners/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PUT /documents/partners/{record_id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/partners/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hàng mẫu\",\n  \"partner_type\": \"EXPORTER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /documents/partners/{record_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/documents/partners/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /documents/invoice-customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/invoice-customers",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "POST /documents/invoice-customers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/invoice-customers",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"KHHD-DEMO-001\",\n  \"customer_id\": 1,\n  \"name\": \"Công ty khách hàng mẫu\",\n  \"party_type\": \"COMPANY\",\n  \"tax_code\": \"0101234567\",\n  \"address\": \"Hà Nội\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /documents/invoice-customers/{record_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/invoice-customers/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PUT /documents/invoice-customers/{record_id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/invoice-customers/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Công ty khách hàng mẫu\",\n  \"party_type\": \"COMPANY\",\n  \"tax_code\": \"0101234567\",\n  \"address\": \"Hà Nội\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /documents/invoice-customers/{record_id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/documents/invoice-customers/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /documents/customs-entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/customs-entries",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /documents/customs-entries/export",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/customs-entries/export",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "POST /documents/customs-entries",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/customs-entries",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lot_code\": \"LO-DEMO-001\",\n  \"clearance_date\": \"2026-11-24\",\n  \"exporter_id\": 1,\n  \"importer_id\": 2,\n  \"usd_to_vnd\": \"25000\",\n  \"items\": [\n    {\n      \"name\": \"Áo thun\",\n      \"name_en\": \"T-shirt\",\n      \"hs_code\": \"61091000\",\n      \"unit\": \"Cái\",\n      \"quantity\": 500,\n      \"unit_value_usd\": \"2.00\",\n      \"import_duty_pct\": \"10\",\n      \"vat_pct\": \"8\"\n    }\n  ],\n  \"declaration_number\": \"TK-DEMO-001\",\n  \"customer_id\": 1,\n  \"freight_usd\": \"20\",\n  \"insurance_usd\": \"0\",\n  \"lcc_vnd\": \"10000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /documents/customs-entries/{record_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/customs-entries/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PUT /documents/customs-entries/{record_id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/customs-entries/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lot_code\": \"LO-DEMO-001\",\n  \"clearance_date\": \"2026-11-24\",\n  \"exporter_id\": 1,\n  \"importer_id\": 2,\n  \"usd_to_vnd\": \"25000\",\n  \"items\": [\n    {\n      \"name\": \"Áo thun\",\n      \"name_en\": \"T-shirt\",\n      \"hs_code\": \"61091000\",\n      \"unit\": \"Cái\",\n      \"quantity\": 500,\n      \"unit_value_usd\": \"2.00\",\n      \"import_duty_pct\": \"10\",\n      \"vat_pct\": \"8\"\n    }\n  ],\n  \"freight_usd\": \"20\",\n  \"insurance_usd\": \"0\",\n  \"lcc_vnd\": \"10000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /documents/contracts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/contracts",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /documents/contracts/export",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/contracts/export",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "POST /documents/contracts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/contracts",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Hợp đồng dịch vụ mẫu\",\n  \"issued_on\": \"2026-11-24\",\n  \"terms\": \"Điều khoản dịch vụ mô phỏng\",\n  \"issuer_name\": \"Công ty dịch vụ mẫu\",\n  \"invoice_customer_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /documents/contracts/{record_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/contracts/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PUT /documents/contracts/{record_id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/contracts/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Hợp đồng dịch vụ mẫu\",\n  \"issued_on\": \"2026-11-24\",\n  \"terms\": \"Điều khoản dịch vụ mô phỏng\",\n  \"issuer_name\": \"Công ty dịch vụ mẫu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /documents/contracts/{record_id}/status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/contracts/{{record_id}}/status",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SIGNED\",\n  \"note\": \"Ký hợp đồng\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /documents/contracts/{record_id}/print",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/contracts/{{record_id}}/print",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /documents/invoices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/invoices",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /documents/invoices/export",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/invoices/export",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "POST /documents/invoices",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/invoices",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"description\": \"Dịch vụ mua hộ và vận chuyển\",\n      \"quantity\": 1,\n      \"unit_price_vnd\": \"100000\",\n      \"vat_pct\": \"0\"\n    }\n  ],\n  \"contract_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /documents/invoices/{record_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/invoices/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "PUT /documents/invoices/{record_id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/invoices/{{record_id}}",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"description\": \"Dịch vụ mua hộ và vận chuyển\",\n      \"quantity\": 1,\n      \"unit_price_vnd\": \"100000\",\n      \"vat_pct\": \"0\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /documents/invoices/{record_id}/status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/documents/invoices/{{record_id}}/status",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"OFFICIAL\",\n  \"official_number\": \"HD-DEMO-001\",\n  \"issued_on\": \"2026-11-25\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /documents/partners/{record_id}/history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/partners/{{record_id}}/history",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /documents/invoice-customers/{record_id}/history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/invoice-customers/{{record_id}}/history",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /documents/contracts/{record_id}/history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/contracts/{{record_id}}/history",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /documents/customs-entries/{record_id}/history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/customs-entries/{{record_id}}/history",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        },
+        {
+          "name": "GET /documents/invoices/{record_id}/history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/documents/invoices/{{record_id}}/history",
+            "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md."
+          }
+        }
+      ]
+    }
+  ]
+}

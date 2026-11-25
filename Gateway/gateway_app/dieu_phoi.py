@@ -10,7 +10,6 @@ from gateway_app.cau_hinh import Settings
 
 # Chỉ chính xác method + path này được gọi khi chưa có access token.
 PUBLIC_ROUTES = {
-    ("GET", "/finance/ui"),
     ("POST", "/auth/login"),
     ("POST", "/auth/refresh"),
     ("POST", "/auth/logout"),

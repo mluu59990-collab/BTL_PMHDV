@@ -66,40 +66,7 @@ BEGIN
         WHERE h.ma_kho_hang=w.ma AND (v_role IN ('ADMIN','MANAGER') OR (v_role='SALE' AND c.ma_nhan_vien_phu_trach=p_actor))));
 END$$
 
-DROP PROCEDURE IF EXISTS sp_create_warehouse$$
 
-CREATE PROCEDURE sp_create_warehouse(IN p_actor BIGINT,IN p_code VARCHAR(30),IN p_name VARCHAR(150),IN p_address VARCHAR(500),IN p_country VARCHAR(2))
-BEGIN
-    DECLARE v_role VARCHAR(20);
-    DECLARE v_id BIGINT;
-    CALL sp_fulfillment_actor(p_actor,TRUE,v_role);
-    IF v_role NOT IN ('ADMIN','MANAGER') THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN'; END IF;
-    INSERT INTO kho_hang(ma_kho,ten,dia_chi,ma_quoc_gia) VALUES(p_code,p_name,p_address,p_country);
-    SET v_id=LAST_INSERT_ID();
-    CALL sp_get_warehouse(p_actor,v_id);
-END$$
-
-DROP PROCEDURE IF EXISTS sp_update_warehouse$$
-
-CREATE PROCEDURE sp_update_warehouse(IN p_actor BIGINT,IN p_id BIGINT,IN p_patch JSON)
-BEGIN
-    DECLARE v_role VARCHAR(20);
-    DECLARE v_id BIGINT;
-    CALL sp_fulfillment_actor(p_actor,TRUE,v_role);
-    IF v_role NOT IN ('ADMIN','MANAGER') THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FORBIDDEN'; END IF;
-    SELECT ma INTO v_id FROM kho_hang WHERE ma=p_id FOR UPDATE;
-    IF v_id IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='NOT_FOUND'; END IF;
-    IF JSON_CONTAINS_PATH(p_patch,'one','$.is_active') AND JSON_UNQUOTE(JSON_EXTRACT(p_patch,'$.is_active'))='false'
-       AND EXISTS(SELECT 1 FROM kien_hang WHERE ma_kho_hang=p_id AND trang_thai='IN_WAREHOUSE') THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='WAREHOUSE_OCCUPIED';
-    END IF;
-    UPDATE kho_hang SET
-        ten=IF(JSON_CONTAINS_PATH(p_patch,'one','$.name'),JSON_UNQUOTE(JSON_EXTRACT(p_patch,'$.name')),ten),
-        dia_chi=IF(JSON_CONTAINS_PATH(p_patch,'one','$.address'),JSON_UNQUOTE(JSON_EXTRACT(p_patch,'$.address')),dia_chi),
-        dang_hoat_dong=IF(JSON_CONTAINS_PATH(p_patch,'one','$.is_active'),JSON_UNQUOTE(JSON_EXTRACT(p_patch,'$.is_active'))='true',dang_hoat_dong)
-    WHERE ma=p_id;
-    CALL sp_get_warehouse(p_actor,p_id);
-END$$
 
 DROP PROCEDURE IF EXISTS sp_list_packages$$
 

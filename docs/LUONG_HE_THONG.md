@@ -1,243 +1,114 @@
-# Luồng hoạt động của repo
+# Hệ thống mô phỏng đặt mua và vận chuyển — 23 bảng
 
-Repo dùng MySQL Docker tại cổng 3307, Backend tại 8001 và Gateway tại 8000.
-Postman gọi Gateway bằng Bearer access token sau khi đăng nhập.
+Đây là một Backend FastAPI và một Gateway, dùng MySQL trên Docker. Người dùng là nhân viên: ADMIN, MANAGER hoặc SALE. Khách hàng chỉ là hồ sơ do SALE quản lý, không đăng ký tài khoản.
 
-## Vai trò
-
-| Vai trò | Quyền |
-|---|---|
-| ADMIN | Toàn bộ nghiệp vụ, tạo tài khoản và quản lý quyền |
-| MANAGER — Quản lý | Cùng quyền ADMIN |
-| SALE | Tự tạo khách, xử lý đơn mua và đơn vận chuyển cho khách được phân công, xem các hồ sơ liên quan |
-
-Khách hàng chỉ có hồ sơ liên hệ trong `khach_hang`. Tạo khách không cần user_id.
-Tài khoản nhân viên do ADMIN hoặc MANAGER tạo qua `POST /auth/register`.
-Đăng ký cần Bearer token của quản lý. Body có `username`, `password`, `full_name`
-và `role` thuộc ADMIN, MANAGER, SALE. Mặc định role là SALE.
-SALE không tạo tài khoản và không tự đổi người phụ trách khách.
-
-## Luồng demo
+## Luồng chính
 
 ```mermaid
 flowchart TD
-    A["ADMIN hoặc Quản lý tạo tài khoản SALE"] --> B["SALE đăng nhập"]
-    B --> C["SALE thêm hồ sơ khách"]
-    C --> D["Chọn sản phẩm có SKU và mã HS"]
-    D --> E["Lập báo giá"]
-    E --> F["Xác nhận đặt mua"]
-    F --> G["Ghi nhận đã mua"]
-    G --> H["SALE xác nhận tạo đơn vận chuyển"]
-    H --> I["Quản lý đóng kiện và nhập kho CN"]
-    I --> J["Xuất kho, nhập kho VN và giao hàng"]
-    J --> K["SALE hoàn tất đơn"]
-    C --> L["Lập hợp đồng và hồ sơ chứng từ"]
-    L --> M["Quản lý duyệt, ghi nhận bản ký"]
-    M --> N["Nhân viên ghi nhận bản ký khách gửi lại"]
-    N --> O["Quản lý lưu trữ và xử lý hóa đơn"]
+ A[Đăng nhập nhân viên] --> B[SALE tạo khách hàng]
+ B --> C[Tạo sản phẩm một bảng, có mã HS]
+ C --> D[Tạo đơn mua và các mặt hàng]
+ D --> E[Báo giá tiền hàng + phí mua hộ + phí vận chuyển]
+ E --> F[Khách đồng ý: SUBMITTED]
+ F --> G[Đã mua: PURCHASED, nhập tracking shop]
+ G --> H[Tạo một đơn vận chuyển]
+ H --> I[Xác nhận đơn, đóng kiện]
+ I --> J[Kho Trung Quốc → vận chuyển → kho Việt Nam → giao khách]
+ F --> K[Quản lý ghi nhận thu tiền hoặc hoàn tiền]
+ K --> L[Kiểm tra đủ tổng tiền]
+ J --> L
+ L --> M[Hoàn tất đơn mua]
+ B --> N[Thông tin xuất hóa đơn]
+ N --> O[Hợp đồng: nháp → ký → gửi → khách trả → lưu trữ]
+ C --> P[Tờ khai: sản phẩm, mã HS, thuế]
+ O --> Q[Hóa đơn gắn hợp đồng và tờ khai]
+ P --> Q
+ Q --> R[Nháp → chính thức → gửi khách → hoàn tất]
 ```
 
-## Tạo đơn theo thứ tự
+Hợp đồng, tờ khai và hóa đơn là nhánh chứng từ mô phỏng. Hệ thống lưu thông tin chứng từ, không lưu file đính kèm và không kết nối Hải quan hoặc phát hành hóa đơn điện tử thật.
 
-1. SALE đăng nhập bằng `POST /auth/login`.
-2. Gửi `POST /customers` với
-   `{"name":"Khách Demo","phone":"0901234567","address":"Hà Nội"}`.
-   Server tự gán SALE hiện tại. Lưu id trả về làm customer_id.
-3. Tạo SKU qua `POST /catalog/products`. SKU đủ dữ liệu khai báo cần mã HS,
-   tên tiếng Anh và giá khai USD. Chọn id sản phẩm khi tạo báo giá.
-4. `POST /purchasing/orders` với customer_id, kind=QUOTE và danh sách items.
-5. `PUT /purchasing/orders/{id}/quote` với tỷ giá và phí để chốt báo giá.
-6. `PATCH /purchasing/orders/{id}/status` lần lượt SUBMITTED và PURCHASED.
-7. `POST /purchasing/orders/{id}/tracking` ghi mã vận đơn shop.
-8. `POST /purchasing/orders/{id}/shipment` với
-   `{"recipient_name":"An","recipient_phone":"0901234567","recipient_address":"Hà Nội"}`.
-   Server lấy khách, dòng hàng và phí từ báo giá để tạo đơn vận chuyển.
-   Cùng một đơn mua gửi lại sẽ trả đơn vận chuyển đã có.
-9. Quản lý xác nhận đơn vận chuyển bằng `PATCH /orders/{id}/status` với CONFIRMED.
-   Đóng kiện qua `POST /packages`, nhập và xuất hai kho rồi DELIVERED.
-10. SALE gửi COMPLETED trên đơn mua. Server kiểm tra vận đơn shop, hai mốc kho
-    và đơn vận chuyển đã DELIVERED.
+Kho chỉ có hai dòng CN và VN, được tạo sẵn. Không có API thêm, sửa hoặc xóa kho. Sản phẩm không phụ thuộc bảng danh mục quốc gia/đơn vị/nhóm/đóng gói.
 
-Đơn mua nằm trong `ho_so`, đơn vận chuyển nằm trong `don_hang`.
-Mã liên kết shipment_id trên đơn mua nối hai hồ sơ.
-SALE khác không được đọc hoặc tạo vận chuyển cho đơn của khách ngoài phạm vi.
+## Quyền
 
-## Chứng từ
-
-SALE lập hồ sơ và tải file khách gửi vào API attachments.
-Quản lý duyệt và thực hiện bước tài chính.
-Tờ khai lưu mã HS theo từng dòng. Hợp đồng và hóa đơn lưu trạng thái, số và file mẫu.
-Nhân viên tải tài liệu từ API attachments để gửi khách bên ngoài hệ thống.
-Hóa đơn hiện tham chiếu hợp đồng của khách.
-
-## Cập nhật database cũ
-
-Sao lưu database trước khi chạy `sql/cms_logistics_staff_roles.sql`, rồi nạp lại
-các file procedure theo thứ tự trong README. Script bỏ cột tài khoản khách.
-Tài khoản có role CUSTOMER, ACCOUNTANT, WAREHOUSE được chuyển sang SALE khóa.
-ADMIN hoặc Quản lý xét lại và mở bằng `PATCH /users/{id}/access`.
-Database đầy đủ có 23 bảng, gồm các bảng nghiệp vụ và 8 bảng tài chính mới.
-Xem [thanh toán và công nợ](THANH_TOAN_CONG_NO.md).
-
-## Thanh toán và công nợ
-
-Sau khi xác nhận đặt mua, các khoản tiền hàng, phí mua hộ và cước được chốt vào sổ.
-Quản lý tạo phiếu thu, xác nhận và phân bổ vào một hoặc nhiều đơn cùng khách.
-Khoản thu cước cũ được kế thừa bằng ID nguồn duy nhất.
-Trước khi hoàn tất, Backend kiểm tra số còn thiếu hoặc công nợ trả sau được duyệt.
-Tạo hóa đơn và thu tiền là hai thao tác độc lập, có thể đối chiếu qua liên kết đơn.
-
-## Tất cả API hiện có
-
-Method và đường dẫn dưới đây được lấy từ OpenAPI của Backend hiện tại.
-GET chọn Body none. Request ghi dữ liệu chọn Body raw JSON.
-Body mẫu cho ba phân hệ nằm ở [hướng dẫn CMS](CMS_ERP_API.md).
-
-| Method | URL |
+| Vai trò | Quyền chính |
 |---|---|
-| GET | `http://127.0.0.1:8000/gateway/health` |
-| GET | `http://127.0.0.1:8000/health` |
-| POST | `http://127.0.0.1:8000/auth/register` |
-| POST | `http://127.0.0.1:8000/auth/login` |
-| POST | `http://127.0.0.1:8000/auth/refresh` |
-| POST | `http://127.0.0.1:8000/auth/logout` |
-| GET | `http://127.0.0.1:8000/auth/me` |
-| PATCH | `http://127.0.0.1:8000/auth/me` |
-| POST | `http://127.0.0.1:8000/auth/change-password` |
-| GET | `http://127.0.0.1:8000/auth/permissions` |
-| GET | `http://127.0.0.1:8000/users` |
-| PATCH | `http://127.0.0.1:8000/users/{user_id}/access` |
-| GET | `http://127.0.0.1:8000/customers` |
-| POST | `http://127.0.0.1:8000/customers` |
-| GET | `http://127.0.0.1:8000/customers/{customer_id}` |
-| PATCH | `http://127.0.0.1:8000/customers/{customer_id}` |
-| DELETE | `http://127.0.0.1:8000/customers/{customer_id}` |
-| POST | `http://127.0.0.1:8000/orders` |
-| GET | `http://127.0.0.1:8000/orders` |
-| GET | `http://127.0.0.1:8000/orders/{order_id}` |
-| PATCH | `http://127.0.0.1:8000/orders/{order_id}` |
-| PATCH | `http://127.0.0.1:8000/orders/{order_id}/status` |
-| POST | `http://127.0.0.1:8000/warehouses` |
-| GET | `http://127.0.0.1:8000/warehouses` |
-| GET | `http://127.0.0.1:8000/warehouses/{warehouse_id}` |
-| PATCH | `http://127.0.0.1:8000/warehouses/{warehouse_id}` |
-| DELETE | `http://127.0.0.1:8000/warehouses/{warehouse_id}` |
-| POST | `http://127.0.0.1:8000/packages` |
-| GET | `http://127.0.0.1:8000/packages` |
-| GET | `http://127.0.0.1:8000/packages/{package_id}` |
-| PATCH | `http://127.0.0.1:8000/packages/{package_id}` |
-| PATCH | `http://127.0.0.1:8000/packages/{package_id}/status` |
-| GET | `http://127.0.0.1:8000/packages/{package_id}/history` |
-| POST | `http://127.0.0.1:8000/payments` |
-| GET | `http://127.0.0.1:8000/payments` |
-| POST | `http://127.0.0.1:8000/payments/refunds` |
-| GET | `http://127.0.0.1:8000/payments/{payment_id}` |
-| GET | `http://127.0.0.1:8000/orders/{order_id}/payment-summary` |
-| GET | `http://127.0.0.1:8000/reports/orders` |
-| GET | `http://127.0.0.1:8000/reports/warehouses` |
-| GET | `http://127.0.0.1:8000/reports/payments` |
-| GET | `http://127.0.0.1:8000/catalog/entries/{kind}` |
-| PUT | `http://127.0.0.1:8000/catalog/entries/{kind}/{code}` |
-| GET | `http://127.0.0.1:8000/catalog/brand-rights` |
-| POST | `http://127.0.0.1:8000/catalog/brand-rights` |
-| GET | `http://127.0.0.1:8000/catalog/brand-rights/{record_id}` |
-| PUT | `http://127.0.0.1:8000/catalog/brand-rights/{record_id}` |
-| GET | `http://127.0.0.1:8000/catalog/products` |
-| POST | `http://127.0.0.1:8000/catalog/products` |
-| GET | `http://127.0.0.1:8000/catalog/products/export` |
-| GET | `http://127.0.0.1:8000/catalog/products/{record_id}` |
-| PUT | `http://127.0.0.1:8000/catalog/products/{record_id}` |
-| GET | `http://127.0.0.1:8000/catalog/brand-rights/{record_id}/history` |
-| GET | `http://127.0.0.1:8000/catalog/brand-rights/{record_id}/attachments` |
-| POST | `http://127.0.0.1:8000/catalog/brand-rights/{record_id}/attachments` |
-| GET | `http://127.0.0.1:8000/catalog/brand-rights/{record_id}/attachments/{file_id}` |
-| GET | `http://127.0.0.1:8000/catalog/products/{record_id}/history` |
-| GET | `http://127.0.0.1:8000/catalog/products/{record_id}/attachments` |
-| POST | `http://127.0.0.1:8000/catalog/products/{record_id}/attachments` |
-| GET | `http://127.0.0.1:8000/catalog/products/{record_id}/attachments/{file_id}` |
-| POST | `http://127.0.0.1:8000/purchasing/orders` |
-| GET | `http://127.0.0.1:8000/purchasing/orders` |
-| GET | `http://127.0.0.1:8000/purchasing/orders/{order_id}` |
-| PUT | `http://127.0.0.1:8000/purchasing/orders/{order_id}` |
-| PUT | `http://127.0.0.1:8000/purchasing/orders/{order_id}/quote` |
-| PATCH | `http://127.0.0.1:8000/purchasing/orders/{order_id}/status` |
-| GET | `http://127.0.0.1:8000/purchasing/orders/{order_id}/history` |
-| PUT | `http://127.0.0.1:8000/purchasing/orders/{order_id}/shipment` |
-| POST | `http://127.0.0.1:8000/purchasing/orders/{order_id}/shipment` |
-| POST | `http://127.0.0.1:8000/purchasing/orders/{order_id}/tracking` |
-| GET | `http://127.0.0.1:8000/purchasing/orders/{order_id}/tracking` |
-| GET | `http://127.0.0.1:8000/documents/partners` |
-| POST | `http://127.0.0.1:8000/documents/partners` |
-| GET | `http://127.0.0.1:8000/documents/partners/{record_id}` |
-| PUT | `http://127.0.0.1:8000/documents/partners/{record_id}` |
-| DELETE | `http://127.0.0.1:8000/documents/partners/{record_id}` |
-| GET | `http://127.0.0.1:8000/documents/invoice-customers` |
-| POST | `http://127.0.0.1:8000/documents/invoice-customers` |
-| GET | `http://127.0.0.1:8000/documents/invoice-customers/{record_id}` |
-| PUT | `http://127.0.0.1:8000/documents/invoice-customers/{record_id}` |
-| DELETE | `http://127.0.0.1:8000/documents/invoice-customers/{record_id}` |
-| GET | `http://127.0.0.1:8000/documents/lcc-rates` |
-| PUT | `http://127.0.0.1:8000/documents/lcc-rates/{vehicle}` |
-| POST | `http://127.0.0.1:8000/documents/declaration-estimates` |
-| GET | `http://127.0.0.1:8000/documents/customs-entries` |
-| POST | `http://127.0.0.1:8000/documents/customs-entries` |
-| GET | `http://127.0.0.1:8000/documents/customs-entries/export` |
-| GET | `http://127.0.0.1:8000/documents/customs-entries/{record_id}` |
-| PUT | `http://127.0.0.1:8000/documents/customs-entries/{record_id}` |
-| PUT | `http://127.0.0.1:8000/documents/approvers` |
-| GET | `http://127.0.0.1:8000/documents/contracts` |
-| POST | `http://127.0.0.1:8000/documents/contracts` |
-| GET | `http://127.0.0.1:8000/documents/contracts/export` |
-| GET | `http://127.0.0.1:8000/documents/contracts/{record_id}` |
-| PUT | `http://127.0.0.1:8000/documents/contracts/{record_id}` |
-| PATCH | `http://127.0.0.1:8000/documents/contracts/{record_id}/status` |
-| GET | `http://127.0.0.1:8000/documents/contracts/{record_id}/print` |
-| GET | `http://127.0.0.1:8000/documents/invoices` |
-| POST | `http://127.0.0.1:8000/documents/invoices` |
-| GET | `http://127.0.0.1:8000/documents/invoices/export` |
-| GET | `http://127.0.0.1:8000/documents/invoices/{record_id}` |
-| PUT | `http://127.0.0.1:8000/documents/invoices/{record_id}` |
-| PATCH | `http://127.0.0.1:8000/documents/invoices/{record_id}/status` |
-| GET | `http://127.0.0.1:8000/documents/partners/{record_id}/history` |
-| GET | `http://127.0.0.1:8000/documents/invoice-customers/{record_id}/history` |
-| GET | `http://127.0.0.1:8000/documents/contracts/{record_id}/history` |
-| GET | `http://127.0.0.1:8000/documents/contracts/{record_id}/attachments` |
-| POST | `http://127.0.0.1:8000/documents/contracts/{record_id}/attachments` |
-| GET | `http://127.0.0.1:8000/documents/contracts/{record_id}/attachments/{file_id}` |
-| GET | `http://127.0.0.1:8000/documents/customs-entries/{record_id}/history` |
-| GET | `http://127.0.0.1:8000/documents/customs-entries/{record_id}/attachments` |
-| POST | `http://127.0.0.1:8000/documents/customs-entries/{record_id}/attachments` |
-| GET | `http://127.0.0.1:8000/documents/customs-entries/{record_id}/attachments/{file_id}` |
-| GET | `http://127.0.0.1:8000/documents/invoices/{record_id}/history` |
-| GET | `http://127.0.0.1:8000/documents/invoices/{record_id}/attachments` |
-| POST | `http://127.0.0.1:8000/documents/invoices/{record_id}/attachments` |
-| GET | `http://127.0.0.1:8000/documents/invoices/{record_id}/attachments/{file_id}` |
-| GET | `http://127.0.0.1:8000/finance/ui` |
-| GET | `http://127.0.0.1:8000/purchasing/orders/{order_id}/financial-summary` |
-| GET | `http://127.0.0.1:8000/purchasing/orders/{order_id}/charges` |
-| POST | `http://127.0.0.1:8000/purchasing/orders/{order_id}/charges/adjustments` |
-| POST | `http://127.0.0.1:8000/purchasing/orders/{order_id}/charges/{charge_id}/approve` |
-| GET | `http://127.0.0.1:8000/customers/{customer_id}/financial-policy` |
-| PUT | `http://127.0.0.1:8000/customers/{customer_id}/financial-policy` |
-| POST | `http://127.0.0.1:8000/finance/transactions` |
-| GET | `http://127.0.0.1:8000/finance/transactions` |
-| GET | `http://127.0.0.1:8000/finance/transactions/{payment_id}` |
-| POST | `http://127.0.0.1:8000/finance/transactions/{payment_id}/confirm` |
-| POST | `http://127.0.0.1:8000/finance/transactions/{payment_id}/allocations` |
-| POST | `http://127.0.0.1:8000/finance/transactions/{payment_id}/{action}` |
-| GET | `http://127.0.0.1:8000/customers/{customer_id}/receivables` |
-| POST | `http://127.0.0.1:8000/finance/credit-approvals` |
-| POST | `http://127.0.0.1:8000/finance/credit-approvals/{approval_id}/{action}` |
-| GET | `http://127.0.0.1:8000/documents/invoices/{invoice_id}/order-allocations` |
-| POST | `http://127.0.0.1:8000/documents/invoices/{invoice_id}/order-allocations` |
-| POST | `http://127.0.0.1:8000/documents/invoices/{invoice_id}/order-allocations/{allocation_id}/void` |
-| POST | `http://127.0.0.1:8000/purchasing/orders/{order_id}/complete` |
-| GET | `http://127.0.0.1:8000/purchasing/orders/{order_id}/shipments` |
-| POST | `http://127.0.0.1:8000/purchasing/orders/{order_id}/shipments` |
-| POST | `http://127.0.0.1:8000/purchasing/orders/{order_id}/freight-finalizations` |
-| POST | `http://127.0.0.1:8000/finance/reconciliation` |
-| GET | `http://127.0.0.1:8000/finance/reconciliation/exceptions` |
-| PATCH | `http://127.0.0.1:8000/finance/reconciliation/exceptions/{source_key}/owner` |
-| GET | `http://127.0.0.1:8000/finance/receivables` |
-| GET | `http://127.0.0.1:8000/finance/transactions/{payment_id}/history` |
-| GET | `http://127.0.0.1:8000/purchasing/orders/{order_id}/financial-history` |
+| SALE | Tạo khách, sản phẩm, báo giá, đơn mua, tracking và đơn vận chuyển; xem thu/hoàn của khách mình; chuẩn bị chứng từ của khách mình |
+| MANAGER, ADMIN | Quản lý dữ liệu toàn hệ thống, tạo tài khoản nhân viên, điều phối kho/kiện, ghi thu/hoàn, ký hợp đồng và xác nhận hóa đơn |
+
+SALE chỉ thao tác dữ liệu liên quan đến khách do mình phụ trách. Người dùng được sửa hồ sơ và mật khẩu của chính mình; khách hàng không có tài khoản đăng nhập. API quản trị quyền chỉ dành ADMIN/MANAGER.
+
+## Code xử lý một request
+
+```mermaid
+sequenceDiagram
+ actor U as Postman
+ participant G as Gateway :8000
+ participant R as Route + middleware BE :8001
+ participant C as Use case
+ participant S as DB adapter
+ participant D as MySQL procedure
+ U->>G: URL + Bearer access token + JSON
+ G->>G: Kiểm tra JWT, lọc header giả mạo
+ G->>R: Request + khóa nội bộ
+ R->>R: Kiểm tra tài khoản/quyền và model dữ liệu
+ R->>C: Dữ liệu đã kiểm tra
+ C->>C: Phạm vi khách hàng, trạng thái, tính tiền
+ C->>S: Gọi port lưu trữ
+ S->>D: CALL procedure(...)
+ D-->>C: Kết quả từ các bảng riêng
+ C->>S: Commit hoặc rollback
+ C-->>U: JSON hoặc lỗi rõ ràng
+```
+
+- `Gateway/gateway_app/dieu_phoi.py`: cổng vào và chuyển request.
+- `BE/application/infrastructure/http/routes/`: khai báo GET, POST, PUT, PATCH, DELETE.
+- `BE/application/domain/models/`: kiểm tra body, mã HS, số lượng, số tiền và trạng thái hợp lệ.
+- `BE/application/application/use_cases/`: logic nghiệp vụ theo tài khoản, khách, sản phẩm, mua hàng, vận chuyển, tiền, chứng từ.
+- `BE/application/domain/policies/`: các bước chuyển trạng thái cho phép.
+- `BE/application/domain/ports/`: giao diện lưu trữ, token, mật khẩu.
+- `BE/application/infrastructure/db/`: kết nối và gọi thủ tục. Ứng dụng không chạy SELECT/INSERT/UPDATE trực tiếp.
+- `BE/application/infrastructure/security/`: băm mật khẩu và JWT.
+- `BE/application/di/`: ghép các thành phần để ứng dụng chạy.
+- `sql/`: định nghĩa bảng, view và stored procedure. Kết nối DB không thay thế bước cài các script này.
+- `BE/scripts/`: công cụ quản trị chuyển phiên bản DB, được phép chạy DDL ngoài luồng API.
+- `BE/tests/`, `Gateway/tests/`: kiểm thử luồng, migration, thủ tục và Gateway.
+- `docs/`: schema, quy trình, danh sách API và body mẫu.
+
+## Đăng nhập và đăng ký
+
+ADMIN đầu tiên được tạo bằng CLI. Sau đó ADMIN/MANAGER gọi `POST /auth/register` để tạo nhân viên SALE hoặc quản lý. Body được kiểm tra tại model, use case băm mật khẩu rồi gọi `sp_register_user` ghi `nguoi_dung`.
+
+`POST /auth/login` kiểm tra tài khoản đang ACTIVE và mật khẩu đã băm. BE trả access token JWT (mặc định 30 phút) và refresh token (7 ngày), lưu định danh refresh trong `ma_lam_moi`. Khi access token hết hạn, client phải gọi `POST /auth/refresh`; BE không tự gửi token mới khi client không yêu cầu. Refresh cũ được thu hồi khi xoay phiên. Logout thu hồi refresh; access token còn hiệu lực đến khi hết hạn.
+
+File xử lý riêng: `accounts/dang_ky.py`, `dang_nhap.py`, `lam_moi_phien.py`, `dang_xuat.py` trong `application/use_cases/`; phần route và model cũng tách file riêng.
+
+## Trạng thái đơn mua
+
+```mermaid
+stateDiagram-v2
+ [*] --> DRAFT
+ DRAFT --> QUOTED: Lưu báo giá
+ QUOTED --> SUBMITTED: Khách xác nhận
+ SUBMITTED --> PURCHASED: Đã mua
+ PURCHASED --> COMPLETED: Đủ tiền, giao hàng, tracking và lịch sử CN/VN
+ DRAFT --> CANCELLED
+ QUOTED --> CANCELLED
+ SUBMITTED --> CANCELLED
+```
+
+Mỗi đơn mua liên kết tối đa một đơn vận chuyển. Tạo lại qua API đơn mua trả chuyến đang liên kết, không nhân đôi. Mặt hàng được phân bổ vào kiện và kiểm tra không đóng vượt số lượng đơn.
+
+## Tiền toàn bộ đơn
+
+Tổng phải thu = tiền hàng quy đổi VND + phí mua hộ + phí vận chuyển. Khi đã có đơn vận chuyển, lấy phí vận chuyển thực tế trên đơn đó. Sổ `thanh_toan` lưu từng lần thu hoặc hoàn; một dòng thuộc đơn mua hoặc một đơn vận chuyển độc lập.
+
+Ví dụ 500 áo × 10 CNY × 3.500 = 17.500.000 VND, mua hộ 20.000, vận chuyển 80.000: tổng 17.600.000. Thu 17.520.000 thì còn thiếu 80.000. Thu đủ mới được hoàn tất đơn mua. Hoàn tiền làm tăng số còn thiếu; tiền thừa phải được hoàn trước khi hoàn tất. Đơn hủy có tổng phải thu bằng 0 và hiển thị số phải hoàn nếu đã thu.
+
+POST thu/hoàn được ghi nhận ngay. Không có bước duyệt giao dịch, phân bổ nhiều đơn, hạn mức nợ hay đối soát. `reference_code` chống ghi trùng: cùng mã và cùng nội dung trả kết quả cũ; khác nội dung trả 409.
+
+[Schema 23 bảng](SCHEMA_CSDL.md) · [Toàn bộ API, body và file xử lý](TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md) · [Hướng dẫn thu/hoàn](THANH_TOAN_CONG_NO.md).
+
+ID hồ sơ được cấp bằng AUTO_INCREMENT riêng từng bảng. Mã hợp đồng mới có dạng `HD-<năm>-<UUID>`. Không dùng bảng bộ đếm. Chuyển trạng thái hợp đồng/hóa đơn không yêu cầu file đính kèm; phát hành hóa đơn vẫn cần số và ngày phát hành.

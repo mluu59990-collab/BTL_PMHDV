@@ -16,7 +16,6 @@ from application.infrastructure.http.routes.accounts import quan_tri_tai_khoan a
 from application.infrastructure.http.routes.catalog import san_pham as catalog
 from application.infrastructure.http.routes.customers import khach_hang as customers
 from application.infrastructure.http.routes.documents import chung_tu as documents
-from application.infrastructure.http.routes.finance import cong_no as receivables
 from application.infrastructure.http.routes.finance import thanh_toan as payments
 from application.infrastructure.http.routes.fulfillment import kho_hang as warehouses
 from application.infrastructure.http.routes.fulfillment import kien_hang as packages
@@ -46,7 +45,6 @@ def create_app() -> FastAPI:
         catalog.router,
         purchasing.router,
         documents.router,
-        receivables.router,
     ):
         app.include_router(router)
     return app

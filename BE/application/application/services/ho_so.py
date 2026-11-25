@@ -1,7 +1,5 @@
 """Thao tác hồ sơ CMS có kiểm tra phạm vi và ghi lại lịch sử."""
 
-import base64
-import binascii
 from uuid import uuid4
 
 from application.domain.ngoai_le import UseCaseError
@@ -60,39 +58,3 @@ async def save(store, entity, row, actor, data, *, status=None, action="UPDATE")
 async def history(store, entity, record_id, actor, limit, offset):
     await load(store, entity, record_id, actor)
     return {"items": await store.history(entity, record_id, limit, offset)}
-
-
-def attachment_content(body):
-    try:
-        content = base64.b64decode(body.content_base64, validate=True)
-    except (ValueError, binascii.Error):
-        raise UseCaseError(422, "Nội dung file phải là Base64 hợp lệ") from None
-    if not 1 <= len(content) <= 512 * 1024:
-        raise UseCaseError(422, "File phải có dung lượng từ 1 đến 524288 byte")
-    return content
-
-
-async def upload(store, entity, record_id, actor, body):
-    await load(store, entity, record_id, actor, write=True)
-    content = attachment_content(body)
-    file_id = await store.attach(
-        entity, record_id, actor["id"], body.file_name, body.media_type, content
-    )
-    await store.event(
-        entity, record_id, actor["id"], "ATTACH", {"file_id": file_id, "file_name": body.file_name}
-    )
-    await store.commit()
-    return {"id": file_id, "file_name": body.file_name, "size": len(content)}
-
-
-async def list_files(store, entity, record_id, actor, limit, offset):
-    await load(store, entity, record_id, actor)
-    return {"items": await store.files(entity, record_id, limit, offset)}
-
-
-async def download(store, entity, record_id, file_id, actor):
-    await load(store, entity, record_id, actor)
-    file = await store.file(entity, record_id, file_id)
-    if file is None:
-        raise UseCaseError(404, "Không tìm thấy file")
-    return file

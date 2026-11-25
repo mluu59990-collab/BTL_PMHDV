@@ -14,7 +14,6 @@ from application.domain.models.fulfillment.kien_hang import (
     PackageUpdate,
 )
 from application.domain.ports.co_so_du_lieu import ProcedureSession
-from application.infrastructure.cau_hinh import get_settings
 
 
 async def create_package(body: PackageCreate, actor: Mapping[str, Any], session: ProcedureSession):
@@ -73,11 +72,7 @@ async def update_package(
     return await one(
         session,
         "CALL sp_update_package(:actor,:id,:patch)",
-        {
-            "actor": actor["id"],
-            "id": package_id,
-            "patch": body.model_dump_json(exclude_unset=True),
-        },
+        {"actor": actor["id"], "id": package_id, "patch": body.model_dump_json(exclude_unset=True)},
         write=True,
     )
 
@@ -85,12 +80,6 @@ async def update_package(
 async def update_package_status(
     package_id: int, body: PackageStatusUpdate, actor: Mapping[str, Any], session: ProcedureSession
 ):
-    if (
-        body.status == "DELIVERED"
-        and get_settings().receivables_enabled
-        and get_settings().receivables_guard_enabled
-    ):
-        await session.receivables(actor).guard_package(package_id)
     return await one(
         session,
         "CALL sp_update_package_status(:actor,:id,:status,:warehouse_id,:note)",

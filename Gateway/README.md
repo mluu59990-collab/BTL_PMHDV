@@ -1,26 +1,13 @@
-# Logistics API Gateway
+# Gateway
 
-Xem [hướng dẫn chạy và API hiện tại](../README.md).
+Cổng 8000 nhận request từ Postman, kiểm tra JWT, loại header giả mạo rồi chuyển tới BE cổng 8001 với khóa nội bộ. BE kiểm tra lại tài khoản và quyền trong MySQL.
 
-Gateway cổng 8000, BE cổng 8001; `BACKEND_URL=http://127.0.0.1:8001`.
-JWT_SECRET_KEY và GATEWAY_SHARED_SECRET phải khớp BE.
+Tại thư mục Gateway, cấu hình `.env` theo `.env.example`: `BACKEND_URL=http://127.0.0.1:8001`, `JWT_SECRET_KEY` và `GATEWAY_SHARED_SECRET` khớp Backend.
 
-Tại thư mục Gateway:
 ```bash
 .venv/bin/python -m uvicorn gateway_app.khoi_dong:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Import `postman/Logistics-Gateway.postman_collection.json`, cấu hình mật khẩu thực tế.
-Gateway kiểm tra JWT, loại header giả mạo và thêm khóa nội bộ; BE kiểm tra lại quyền từ DB.
-502: không kết nối được BE; 504: timeout; 403 cả health: kiểm tra khóa nội bộ.
-Chưa hỗ trợ CORS cho frontend khác origin, WebSocket hoặc rate limiting.
+[Hướng dẫn chạy đầy đủ](../README.md) · [Bộ Postman hiện tại](postman/README.md) · [90 API và body](../docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md).
 
-Đơn vận chuyển: import `postman/Logistics-Orders.postman_collection.json`, cấu hình
-`admin_username`/`admin_password`. Collection tạo khách và đơn thử trong DB đang kết nối.
-Hướng dẫn: [ORDERS_API.md](../docs/ORDERS_API.md).
-
-Kho/kiện: import `postman/Logistics-Fulfillment.postman_collection.json`, cấu hình
-`admin_username`/`admin_password`. Xem [FULFILLMENT_API.md](../docs/FULFILLMENT_API.md).
-
-Thu/hoàn phí: import `postman/Logistics-Payments.postman_collection.json`, cấu hình
-`admin_username`/`admin_password`. Xem [PAYMENTS_API.md](../docs/PAYMENTS_API.md).
+502 nghĩa là không kết nối được BE; 504 là timeout. Nếu mọi request vào BE đều 403 thì kiểm tra khóa nội bộ. Kiểm thử Gateway tại `Gateway/tests`; luồng Gateway + BE + MySQL được kiểm thử tại `BE/tests/check_workflow.py`.

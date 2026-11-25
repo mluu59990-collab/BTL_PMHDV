@@ -1,7 +1,7 @@
 """Kiểu dữ liệu dùng chung cho ba phân hệ CMS."""
 
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -22,11 +22,3 @@ PageSize = Annotated[int, Field(ge=1, le=100)]
 
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
-
-class AttachmentInput(Input):
-    file_name: Annotated[
-        str, StringConstraints(strip_whitespace=True, pattern=r"^[^/\\\r\n]{1,180}$")
-    ]
-    media_type: Literal["application/pdf", "image/jpeg", "image/png", "application/octet-stream"]
-    content_base64: str = Field(min_length=4, max_length=699_052)

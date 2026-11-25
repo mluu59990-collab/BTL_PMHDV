@@ -22,9 +22,7 @@ settings = SimpleNamespace(
     **{**base.model_dump(), "gateway_shared_secret": os.environ["GATEWAY_SHARED_SECRET"]}
 )
 config.get_settings = lambda: settings
-spec = importlib.util.spec_from_file_location(
-    "tested_backend", backend / "application/khoi_dong.py"
-)
+spec = importlib.util.spec_from_file_location("tested_backend", backend / "application/main.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 from application.application.use_cases.accounts.dang_nhap import DUMMY_HASH

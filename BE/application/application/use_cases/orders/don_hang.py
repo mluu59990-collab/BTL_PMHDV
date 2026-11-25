@@ -15,7 +15,6 @@ from application.domain.models.orders.don_hang import (
 )
 from application.domain.ngoai_le import ProcedureError, UseCaseError
 from application.domain.ports.co_so_du_lieu import ProcedureSession
-from application.infrastructure.cau_hinh import get_settings
 
 
 def order_row(row):
@@ -66,9 +65,7 @@ async def create_order(body: OrderCreate, actor: Mapping[str, Any], session: Pro
     params["actor"] = actor["id"]
     try:
         result = await session.call(
-            """CALL sp_create_order(
-            :actor,:order_code,:customer_id,:recipient_name,:recipient_phone,
-            :recipient_address,:shipping_fee,:note,:items)""",
+            "CALL sp_create_order(\n            :actor,:order_code,:customer_id,:recipient_name,:recipient_phone,\n            :recipient_address,:shipping_fee,:note,:items)",
             params,
         )
         row = order_row(result.mappings().one())
@@ -145,12 +142,6 @@ async def update_order(
 async def update_order_status(
     order_id: int, body: OrderStatusUpdate, actor: Mapping[str, Any], session: ProcedureSession
 ):
-    if (
-        body.status == "DELIVERED"
-        and get_settings().receivables_enabled
-        and get_settings().receivables_guard_enabled
-    ):
-        await session.receivables(actor).guard_shipping(order_id)
     try:
         result = await session.call(
             "CALL sp_update_order_status(:actor,:id,:status)",

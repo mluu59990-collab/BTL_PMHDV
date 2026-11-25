@@ -1,130 +1,103 @@
-# Logistics — database cms_logistics
+# Mô phỏng đặt mua hàng và vận chuyển
 
-Luồng hiện tại: Postman / Frontend → Gateway :8000 → BE :8001 → MySQL.
-Luồng vận chuyển dùng stored procedure với 10 bảng tiếng Việt. Ba phân hệ CMS mở rộng dùng thêm 5 bảng tiếng Việt. Tên trường JSON vẫn là `id`,
-`username`, `full_name`, `role`, `status` để giữ tương thích client.
+Repo dùng **23 bảng MySQL**, Backend FastAPI và Gateway. Luồng chính: nhân viên đăng nhập → khách hàng → sản phẩm có HS → đơn mua/báo giá → mua hàng → một đơn vận chuyển → kho/kiện → giao hàng → kiểm tra đủ tiền; có hợp đồng, tờ khai và hóa đơn.
 
-## Chạy lại trên máy đã cấu hình
+- [Luồng hoạt động và phân quyền](docs/LUONG_HE_THONG.md)
+- [23 bảng, chức năng và các cột](docs/SCHEMA_CSDL.md)
+- [Toàn bộ API, URL, body và file xử lý](docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md)
+- [Thu/hoàn toàn bộ tiền đơn](docs/THANH_TOAN_CONG_NO.md)
+- [Stored procedure](docs/STORED_PROCEDURES.md)
 
-Bật MySQL trước. Từ gốc repo, mở hai Terminal:
+## Chạy MySQL bằng Docker
 
-```bash
-cd BE && DEBUG=false .venv/bin/python -m uvicorn application.khoi_dong:app --host 127.0.0.1 --port 8001 --reload
-```
-
-```bash
-cd Gateway && .venv/bin/python -m uvicorn gateway_app.khoi_dong:app --host 127.0.0.1 --port 8000 --reload
-```
-
-Kiểm tra: `curl http://127.0.0.1:8000/health`.
-
-## Cài đặt lần đầu
-
-1. Tạo database `cms_logistics` trong MySQL (utf8mb4). Nếu chưa có bảng, chạy
-   `sql/cms_logistics_schema.sql` trong database này. File chỉ có cấu trúc, không có tài khoản mẫu.
-2. Cài thư viện trong BE và Gateway: `python3 -m venv .venv`, rồi
-   `.venv/bin/python -m pip install -r requirements.txt` ở mỗi thư mục.
-3. Tạo `.env` từ `.env.example` nếu chưa có. BE dùng
-   `DATABASE_URL=mysql+asyncmy://USER:PASSWORD@127.0.0.1:3306/cms_logistics`.
-   Hai bên dùng cùng `JWT_SECRET_KEY` và cùng `GATEWAY_SHARED_SECRET`;
-   hai loại khóa phải khác nhau, mỗi khóa ít nhất 32 ký tự.
-4. Mở `sql/cms_logistics_procedures.sql` trong MySQL Workbench và chạy toàn bộ
-   rồi chạy `sql/cms_logistics_customers.sql`, `sql/cms_logistics_orders.sql`,
-   `sql/cms_logistics_fulfillment.sql`, `sql/cms_logistics_payments.sql` và
-   `sql/cms_logistics_reports.sql` để cài stored procedure cho `cms_logistics`.
-   Các file procedure không thêm bảng hoặc dữ liệu mẫu.
-   API đăng ký tạo CUSTOMER. Để tạo ADMIN đầu tiên, chạy từ gốc repo:
-
-   ```bash
-   cd BE
-   .venv/bin/python -m application.tao_quan_tri --username admin --full-name "Quản trị viên"
-   ```
-
-   Lệnh dùng database trong `BE/.env` và hỏi mật khẩu trong terminal. Nếu database
-   đã có ADMIN, lệnh sẽ báo lỗi và giữ nguyên tài khoản hiện có.
-
-   Các file SQL thuộc schema trước đây được lưu riêng trong `sql/legacy/`.
-
-## Sản phẩm, Đặt hàng và Chứng từ
-
-Xem [hướng dẫn CMS](docs/CMS_ERP_API.md) để cài migration `sql/cms_logistics_erp.sql`,
-chạy ba luồng nghiệp vụ và kiểm thử bằng `BE/tests/check_cms.py`.
-
-## Thanh toán và công nợ
-
-Module tài chính thêm 8 bảng, database đầy đủ có 23 bảng.
-Volume MySQL Docker cũ cần nạp sql/cms_logistics_receivables.sql, chạy lại an toàn.
-Giao diện ở http://127.0.0.1:8000/finance/ui.
-Đọc [hướng dẫn thanh toán toàn đơn](docs/THANH_TOAN_CONG_NO.md) để test và backfill dữ liệu.
-Bộ kiểm thử gồm BE/tests/check_receivables.py và collection
-Gateway/postman/Logistics-Receivables.postman_collection.json.
-
-## Tài khoản và nghiệp vụ
-
-Ba vai trò là ADMIN, MANAGER (Quản lý) và SALE. ADMIN và MANAGER có cùng quyền.
-ADMIN hoặc Quản lý tạo tài khoản nội bộ bằng `POST /auth/register` có Bearer token.
-Khách hàng là hồ sơ liên hệ. SALE tự thêm khách rồi tạo báo giá, xác nhận mua và tạo vận chuyển.
-SALE chỉ được xem và xử lý dữ liệu trong phạm vi khách phụ trách.
-Đăng nhập, làm mới và đăng xuất lần lượt dùng /auth/login, /auth/refresh, /auth/logout.
-
-SALE tạo đơn vận chuyển trực tiếp từ đơn mua bằng
-`POST /purchasing/orders/{id}/shipment`. Nhập người nhận một lần, server lấy dòng hàng
-và phí từ báo giá, tạo và liên kết hai đơn trong cùng giao dịch.
-
-Database cũ cần chạy `sql/cms_logistics_staff_roles.sql` trước khi cài lại procedure.
-Các tài khoản vai trò cũ chuyển thành SALE khóa để quản lý xét lại quyền.
-Chi tiết và tất cả URL API xem [luồng hệ thống](docs/LUONG_HE_THONG.md).
-Ví dụ body từng phân hệ xem [hướng dẫn CMS](docs/CMS_ERP_API.md).
-
-## Postman và kiểm thử
-
-Import `Gateway/postman/Logistics-Gateway.postman_collection.json`.
-Điền mật khẩu tài khoản thực tế trong collection; collection tạo dữ liệu thử khi chạy.
-Kiểm thử Gateway và luồng Gateway → BE (DB giả lập):
+Từ thư mục gốc repo:
 
 ```bash
-BE/.venv/bin/python -m pip install -r BE/requirements-dev.txt
-BE/.venv/bin/python Gateway/integration/check_flow.py BE
-BE/.venv/bin/python BE/tests/check_customers.py
-BE/.venv/bin/python BE/tests/check_orders.py --postman
-BE/.venv/bin/python BE/tests/check_fulfillment.py --postman
-BE/.venv/bin/python BE/tests/check_payments.py --postman
-cd Gateway && ../BE/.venv/bin/python -m pytest tests -q
+docker compose -f BE/docker-compose.yml up -d db
+docker compose -f BE/docker-compose.yml ps
 ```
 
-Bộ test khách hàng tạo DB MySQL tạm cùng 10 bảng, kiểm tra quyền và tự xóa DB tạm;
-cần quyền CREATE/DROP DATABASE và CREATE ROUTINE. Bộ test CRM/catalog cũ đã được xóa. Runner MySQL `BE/checks` và các script
-`BE/scripts` hiện không còn trong workspace.
+MySQL mở cổng **3307** trên máy, database `cms_logistics`. Cấu hình `BE/.env` theo `BE/.env.example`; với cấu hình Docker mặc định dùng `DATABASE_URL=mysql+asyncmy://cms:cms@127.0.0.1:3307/cms_logistics`. Nếu đã đặt `MYSQL_PASSWORD` khác thì dùng đúng mật khẩu của volume đang chạy.
 
-## MySQL Docker tùy chọn
+Các script trong `sql/` tự nạp theo thứ tự mount trong compose khi volume mới. Volume cũ không tự chạy lại script và không đổi mật khẩu theo biến môi trường mới.
 
-`docker compose -f BE/docker-compose.yml up -d` dùng cổng **3307**.
-MySQL local đang được sử dụng trên máy là cổng **3306**.
-Docker chỉ chạy SQL khởi tạo khi volume mới/rỗng; volume cũ không tự cập nhật.
-Không xóa volume chứa dữ liệu. Muốn dùng Docker, kiểm tra schema và đổi URL sang 3307.
+## Cấu hình và chạy Backend
 
-API khách hàng chi tiết và luồng code: [docs/CUSTOMERS_API.md](docs/CUSTOMERS_API.md).
-
-API đơn vận chuyển và luồng code: [docs/ORDERS_API.md](docs/ORDERS_API.md).
-
-Kho/kiện/lịch sử và luồng test: [docs/FULFILLMENT_API.md](docs/FULFILLMENT_API.md).
-
-Thu/hoàn phí và số dư: [docs/PAYMENTS_API.md](docs/PAYMENTS_API.md).
-
-API báo cáo và ví dụ request: [docs/REPORTS_API.md](docs/REPORTS_API.md).
-
-## Kiểm tra chất lượng code
-
-Chạy từ gốc repo sau khi cài `BE/requirements-dev.txt`:
+Cần Python 3.11 trở lên. Tạo `.env` từ `.env.example` nếu chưa có; không ghi đè `.env` đang sử dụng.
 
 ```bash
-BE/.venv/bin/python -m ruff check BE Gateway
-BE/.venv/bin/python -m ruff format --check BE Gateway
-BE/.venv/bin/python -m pytest
+cd BE
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 ```
 
-Cấu hình lint/format và đường dẫn pytest nằm trong `pyproject.toml`.
-Các runner `BE/tests/check_*.py` dùng chung `BE/tests/support.py` để đọc SQL,
-chuyển request qua Gateway và chạy Postman trên database tạm.
-Collection đang dùng nằm trong `Gateway/postman/`; script sinh collection Buổi 1 cũ
-đã được bỏ vì chứa API tỷ giá/biểu phí không còn trong phạm vi 10 bảng.
+Đặt `JWT_SECRET_KEY` và `GATEWAY_SHARED_SECRET` đủ ít nhất 32 ký tự trong `BE/.env`. Tạo mỗi khóa bằng `python3 -c 'import secrets; print(secrets.token_urlsafe(48))'`. Chép cùng giá trị tương ứng sang `Gateway/.env`.
+
+```bash
+DEBUG=false .venv/bin/python -m uvicorn application.main:app --host 127.0.0.1 --port 8001 --reload
+```
+
+Với DB mới chưa có ADMIN, chạy trong một terminal khác tại `BE`:
+
+```bash
+.venv/bin/python -m application.tao_quan_tri --username admin --full-name "Quản trị viên"
+```
+
+CLI yêu cầu nhập mật khẩu; không có mật khẩu mặc định được tạo tự động. Nếu DB đang có ADMIN thì dùng tài khoản cũ.
+
+## Chạy Gateway
+
+Terminal khác, từ thư mục gốc repo:
+
+```bash
+cd Gateway
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn gateway_app.khoi_dong:app --host 127.0.0.1 --port 8000 --reload
+```
+
+`Gateway/.env` đặt `BACKEND_URL=http://127.0.0.1:8001`, JWT và khóa nội bộ khớp BE. Postman gọi cổng **8000**. BE cổng 8001 chỉ nhận request có khóa nội bộ của Gateway.
+
+```http
+POST http://127.0.0.1:8000/auth/login
+Content-Type: application/json
+```
+
+```json
+{"username":"admin","password":"MAT_KHAU_BAN_DA_DAT"}
+```
+
+Lấy `access_token` trả về, chọn Authorization → Bearer Token trong Postman và dán token. [Làm tiếp theo luồng này](docs/LUONG_HE_THONG.md).
+
+## Cập nhật DB 25 bảng cũ về 23 bảng
+
+Dừng BE/Gateway rồi chạy từ gốc repo:
+
+```bash
+BE/.venv/bin/python BE/scripts/bo_file_va_bo_dem.py
+BE/.venv/bin/python BE/scripts/bo_file_va_bo_dem.py --apply
+```
+
+Lệnh đầu chỉ kiểm tra; `--apply` sao lưu dữ liệu/file ra thư mục riêng trước DDL. Các bảng nghiệp vụ đổi sang AUTO_INCREMENT, giữ nguyên ID/mã cũ. Hợp đồng mới dùng UUID cho mã. Không còn upload/download file đính kèm, ký hợp đồng và phát hành hóa đơn được xác nhận bằng trạng thái. Nội dung hóa đơn, VAT và thu/hoàn giữ nguyên.
+
+Nếu DB còn 29 bảng, chạy `rut_gon_csdl.py --apply` để về 25 trước; nếu còn 40 bảng thì chạy `rut_gon_29_bang.py --apply` trước nữa. Các bước này đều có backup. MySQL DDL tự commit, hãy giữ backup được in ra.
+
+[Phần trọng tâm: thanh toán và hóa đơn](docs/THANH_TOAN_VA_HOA_DON.md).
+
+## Kiểm thử
+
+Từ gốc repo:
+
+```bash
+BE/.venv/bin/python -m pytest BE/tests/test_procedure_contract.py Gateway/tests -q
+```
+
+Đặt `CMS_TEST_DATABASE_URL` trỏ tới **MySQL thử nghiệm riêng** có quyền CREATE/DROP DATABASE, rồi chạy:
+
+```bash
+BE/.venv/bin/python BE/tests/check_workflow.py
+BE/.venv/bin/python BE/tests/check_simple_schema.py
+BE/.venv/bin/python BE/tests/check_remove_files.py
+```
+
+Runner tạo và xóa database ngẫu nhiên của riêng nó. `check_workflow.py` kiểm tra quyền SALE, HS/thông tin sản phẩm, đặt mua, đủ tiền toàn bộ đơn, một chuyến, đóng kiện, kho CN/VN và chứng từ. `check_simple_schema.py` kiểm tra không mất/đếm trùng tiền và chạy lặp. Collection Postman tại `Gateway/postman/` dành cho thử thủ công; nhập đúng tài khoản và không dùng DB thật khi muốn tạo dữ liệu thử.

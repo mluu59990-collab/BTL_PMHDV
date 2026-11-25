@@ -1,3 +1,5 @@
+> Tài liệu lịch sử của phân hệ công nợ nâng cao đã bỏ. Bản hiện tại: [thu/hoàn đơn giản](../THANH_TOAN_CONG_NO.md), [29 bảng](../SCHEMA_CSDL.md).
+
 # Audit thanh toán và công nợ
 
 Đối chiếu ngày 24/11/2026 với source và kế hoạch người dùng cung cấp.

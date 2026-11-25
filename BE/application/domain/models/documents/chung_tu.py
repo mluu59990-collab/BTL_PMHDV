@@ -19,31 +19,10 @@ from application.domain.models.common.kieu_dung_chung import (
 )
 
 PartnerKind = Literal["EXPORTER", "IMPORTER", "CUSTOMS_BROKER", "CARRIER", "OTHER"]
-Approval = Literal["SALES_DIRECTOR", "SALES_DEPUTY", "SALES_REVIEW", "GENERAL_DIRECTOR"]
-Vehicle = Literal["TRUCK_13M", "TRUCK_17M", "CONTAINER_40", "CONTAINER_20"]
 ContractStatus = Literal[
-    "DRAFT",
-    "PENDING_SALES_APPROVAL",
-    "SALES_APPROVED",
-    "DIRECTOR_SIGNED",
-    "SENT_TO_CUSTOMER",
-    "CUSTOMER_RETURNED",
-    "ACCOUNTING_RECEIVED",
-    "ARCHIVED",
-    "CANCELLED",
+    "DRAFT", "SIGNED", "SENT_TO_CUSTOMER", "CUSTOMER_RETURNED", "ARCHIVED", "CANCELLED"
 ]
-InvoiceStatus = Literal[
-    "WAITING",
-    "DRAFT",
-    "SALES_REVIEW",
-    "SALES_APPROVED",
-    "DIRECTOR_APPROVED",
-    "OFFICIAL",
-    "SENT_TO_CUSTOMER",
-    "RETURNED_TO_ACCOUNTING",
-    "COMPLETED",
-    "CANCELLED",
-]
+InvoiceStatus = Literal["DRAFT", "OFFICIAL", "SENT_TO_CUSTOMER", "COMPLETED", "CANCELLED"]
 
 
 class TradePartner(Input):
@@ -77,9 +56,9 @@ class InvoiceCustomer(Input):
 
     @model_validator(mode="after")
     def invoice_identity(self):
-        if self.party_type == "COMPANY" and not self.tax_code:
+        if self.party_type == "COMPANY" and (not self.tax_code):
             raise ValueError("Khách doanh nghiệp cần mã số thuế")
-        if self.party_type == "INDIVIDUAL" and not (self.identity_number or self.tax_code):
+        if self.party_type == "INDIVIDUAL" and (not (self.identity_number or self.tax_code)):
             raise ValueError("Khách cá nhân cần mã số thuế hoặc số định danh")
         return self
 
@@ -87,12 +66,6 @@ class InvoiceCustomer(Input):
 class InvoiceCustomerCreate(InvoiceCustomer):
     code: Code
     customer_id: PositiveID
-
-
-class LccFee(Input):
-    amount_vnd: Amount
-    effective_date: date
-    note: LongText | None = None
 
 
 class EstimateLine(Input):
@@ -103,26 +76,11 @@ class EstimateLine(Input):
     vat_pct: Percent
 
 
-class DeclarationEstimate(Input):
-    usd_to_vnd: Rate
-    freight_usd: Amount = Decimal("0")
-    insurance_usd: Amount = Decimal("0")
-    lcc_vnd: Amount | None = None
-    vehicle: Vehicle | None = None
-    items: list[EstimateLine] = Field(min_length=1, max_length=100)
-
-    @model_validator(mode="after")
-    def lcc_option(self):
-        if self.vehicle is not None and self.lcc_vnd is not None:
-            raise ValueError("Chọn một trong vehicle hoặc lcc_vnd")
-        return self
-
-
 class CustomsLine(EstimateLine):
     product_id: PositiveID | None = None
-    hs_code: str = Field(pattern=r"^[0-9]{6,12}$")
+    hs_code: str = Field(pattern="^[0-9]{6,12}$")
     name_en: ShortText
-    unit_code: Code
+    unit: ShortText
     model: ShortText | None = None
 
 
@@ -168,7 +126,6 @@ class ContractCreate(ContractDetails):
 class ContractTransition(Input):
     status: ContractStatus
     note: LongText | None = None
-    attachment_id: PositiveID | None = None
 
 
 class InvoiceLine(Input):
@@ -197,12 +154,5 @@ class InvoiceCreate(InvoiceDetails):
 class InvoiceTransition(Input):
     status: InvoiceStatus
     note: LongText | None = None
-    attachment_id: PositiveID | None = None
     official_number: Code | None = None
     issued_on: date | None = None
-
-
-class AssignApprover(Input):
-    user_id: PositiveID
-    permission: Approval
-    enabled: bool

@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS `kho_hang` (
   `dang_hoat_dong` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`ma`),
   UNIQUE KEY `ma_kho` (`ma_kho`),
+  UNIQUE KEY `uq_kho_quoc_gia` (`ma_quoc_gia`),
   CONSTRAINT `kho_hang_chk_1` CHECK ((`ma_quoc_gia` in (_utf8mb4'CN',_utf8mb4'VN')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -153,24 +154,14 @@ CREATE TABLE IF NOT EXISTS `nguoi_dung` (
   CONSTRAINT `nguoi_dung_chk_2` CHECK ((`trang_thai` in (_utf8mb4'ACTIVE',_utf8mb4'INACTIVE',_utf8mb4'LOCKED')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `thanh_toan` (
-  `ma` bigint NOT NULL AUTO_INCREMENT,
-  `ma_don_hang` bigint NOT NULL,
-  `so_tien` decimal(18,2) NOT NULL,
-  `loai_giao_dich` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `phuong_thuc` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `ma_tham_chieu` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `nguoi_tao` bigint NOT NULL,
-  `ngay_tao` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`ma`),
-  UNIQUE KEY `ma_tham_chieu` (`ma_tham_chieu`),
-  KEY `ma_don_hang` (`ma_don_hang`),
-  KEY `nguoi_tao` (`nguoi_tao`),
-  CONSTRAINT `thanh_toan_ibfk_1` FOREIGN KEY (`ma_don_hang`) REFERENCES `don_hang` (`ma`),
-  CONSTRAINT `thanh_toan_ibfk_2` FOREIGN KEY (`nguoi_tao`) REFERENCES `nguoi_dung` (`ma`),
-  CONSTRAINT `thanh_toan_chk_1` CHECK ((`so_tien` > 0)),
-  CONSTRAINT `thanh_toan_chk_2` CHECK ((`loai_giao_dich` in (_utf8mb4'PAYMENT',_utf8mb4'REFUND'))),
-  CONSTRAINT `thanh_toan_chk_3` CHECK ((`phuong_thuc` in (_utf8mb4'CASH',_utf8mb4'BANK_TRANSFER')))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 
 SET FOREIGN_KEY_CHECKS=1;
+
+-- Hai kho mô phỏng cố định, không có nghiệp vụ thêm/xóa kho.
+INSERT INTO kho_hang(ma_kho,ten,dia_chi,ma_quoc_gia,dang_hoat_dong)
+SELECT 'CN01','Kho Trung Quốc','Trung Quốc','CN',TRUE
+WHERE NOT EXISTS(SELECT 1 FROM kho_hang WHERE ma_quoc_gia='CN');
+INSERT INTO kho_hang(ma_kho,ten,dia_chi,ma_quoc_gia,dang_hoat_dong)
+SELECT 'VN01','Kho Việt Nam','Việt Nam','VN',TRUE
+WHERE NOT EXISTS(SELECT 1 FROM kho_hang WHERE ma_quoc_gia='VN');

@@ -1,12 +1,8 @@
-# SQL của phiên bản cũ
+# SQL phiên bản cũ
 
-Các file ở đây dùng schema trước phiên bản `cms_logistics` gồm 10 bảng.
-Chỉ giữ để tham khảo lịch sử; không chạy lên database hiện tại.
+Các file ở đây là bản lưu để tham khảo và kiểm thử migration, không phải bộ cài hiện tại. Không nạp chúng vào DB 25 bảng.
 
-Cài mới bằng `../cms_logistics_schema.sql`, sau đó lần lượt chạy các file
-`cms_logistics_procedures.sql`, `cms_logistics_customers.sql`,
-`cms_logistics_orders.sql`, `cms_logistics_fulfillment.sql` và
-`cms_logistics_payments.sql` trong thư mục cha.
+- `*_40.sql`: schema và thủ tục trước khi rút gọn; `check_migration.py` dùng DDL 40 bảng làm dữ liệu đầu vào thử nghiệm.
+- `*_ho_so.sql`, `*_upgrade.sql`, `*_rename.sql`, `*_cleanup.sql`: các phiên bản trước khi tách nghiệp vụ thành bảng riêng.
 
-Các tài khoản mẫu và bảng tỷ giá/biểu phí trong thư mục này không đại diện cho
-database đang chạy. Collection Postman hiện tại nằm trong `Gateway/postman`.
+Bộ cài hiện tại nằm ngay trong `sql/` và được mount theo thứ tự ở `BE/docker-compose.yml`. DB cũ 40 bảng dùng `BE/scripts/rut_gon_29_bang.py`, rồi schema 29 bảng dùng `BE/scripts/rut_gon_csdl.py` để về 25 bảng; cả hai đều kiểm tra và backup trước DDL.

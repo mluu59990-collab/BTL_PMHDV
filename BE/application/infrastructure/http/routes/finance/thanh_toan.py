@@ -1,4 +1,4 @@
-"""Ghi nhận thu/hoàn phí vận chuyển, sổ giao dịch bất biến và số dư theo đơn."""
+"""Thu/hoàn toàn bộ tiền đơn mua hoặc cước đơn vận chuyển độc lập."""
 
 from typing import Annotated
 
@@ -11,6 +11,7 @@ from application.application.use_cases.finance import thanh_toan as use_case
 from application.domain.models.common.kiem_tra import PositiveID
 from application.domain.models.finance.thanh_toan import (
     PaymentCreate,
+    PaymentInput,
     PaymentMethod,
     TransactionType,
 )
@@ -60,6 +61,7 @@ def create_payment_router(current_user):
         actor: Reader,
         session: Session,
         order_id: PositiveID | None = None,
+        purchase_id: PositiveID | None = None,
         transaction_type: TransactionType | None = None,
         method: PaymentMethod | None = None,
         date_from: AwareDatetime | None = None,
@@ -72,6 +74,7 @@ def create_payment_router(current_user):
             actor=actor,
             session=session,
             order_id=order_id,
+            purchase_id=purchase_id,
             transaction_type=transaction_type,
             method=method,
             date_from=date_from,
@@ -88,5 +91,35 @@ def create_payment_router(current_user):
     @router.get("/orders/{order_id}/payment-summary")
     async def order_payment_summary(order_id: ResourceID, actor: Reader, session: Session):
         return await use_case.order_payment_summary(order_id=order_id, actor=actor, session=session)
+
+    @router.get("/purchasing/orders/{purchase_id}/payment-summary")
+    async def purchase_summary(purchase_id: ResourceID, actor: Reader, session: Session):
+        return await use_case.purchase_payment_summary(purchase_id, actor, session)
+
+    @router.post("/purchasing/orders/{purchase_id}/payments", status_code=201)
+    async def purchase_payment(
+        purchase_id: ResourceID,
+        body: PaymentInput,
+        response: Response,
+        actor: Writer,
+        session: Session,
+    ):
+        row = await use_case.record_purchase_payment(purchase_id, body, actor, session, "PAYMENT")
+        if row["replayed"]:
+            response.status_code = 200
+        return row
+
+    @router.post("/purchasing/orders/{purchase_id}/refunds", status_code=201)
+    async def purchase_refund(
+        purchase_id: ResourceID,
+        body: PaymentInput,
+        response: Response,
+        actor: Writer,
+        session: Session,
+    ):
+        row = await use_case.record_purchase_payment(purchase_id, body, actor, session, "REFUND")
+        if row["replayed"]:
+            response.status_code = 200
+        return row
 
     return router
