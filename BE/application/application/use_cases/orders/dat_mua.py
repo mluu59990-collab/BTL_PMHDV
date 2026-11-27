@@ -57,11 +57,15 @@ async def quote(store, actor, record_id, body):
             Decimal("0"),
         )
         goods_vnd = (subtotal * body.cny_to_vnd).quantize(CENT, rounding=ROUND_HALF_UP)
-        total = goods_vnd + body.purchasing_fee_vnd + body.shipping_fee_vnd
+        freight = body.freight.breakdown() if body.freight else None
+        shipping = Decimal(freight["total_vnd"]) if freight else body.shipping_fee_vnd
+        total = goods_vnd + body.purchasing_fee_vnd + shipping
     if total > MONEY_LIMIT:
         raise UseCaseError(422, "Tổng báo giá vượt phạm vi số tiền hỗ trợ")
     price = {
-        **body.model_dump(mode="json"),
+        **body.model_dump(mode="json", exclude={"freight"}),
+        **({"freight": freight} if freight else {}),
+        "shipping_fee_vnd": f"{shipping:.2f}",
         "goods_cny": f"{subtotal:.2f}",
         "goods_vnd": f"{goods_vnd:.2f}",
         "total_vnd": f"{total:.2f}",
@@ -169,14 +173,18 @@ async def create_shipment(store, actor, record_id, body):
         return linked
     if order["status"] != "PURCHASED":
         raise UseCaseError(409, "Xác nhận đã mua hàng trước khi tạo đơn vận chuyển")
-    shipment = await store.create_purchase_shipment(order, actor["id"], body.model_dump())
+    freight = body.freight.breakdown() if body.freight else order["data"]["quote"].get("freight")
+    fee = freight["total_vnd"] if freight else order["data"]["quote"]["shipping_fee_vnd"]
+    shipment = await store.create_purchase_shipment(
+        order, actor["id"], body.model_dump(exclude={"freight"}), fee
+    )
     await store.link_shipment(record_id, shipment["id"])
     await store.event(
         Registry.PURCHASE,
         record_id,
         actor["id"],
         "CREATE_SHIPMENT",
-        {"shipment_id": shipment["id"]},
+        {"shipment_id": shipment["id"], "freight": freight, "shipping_fee_vnd": fee},
     )
     await store.commit()
     return await store.purchase_shipment(record_id)

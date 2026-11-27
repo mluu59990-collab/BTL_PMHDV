@@ -942,7 +942,7 @@
             "description": "Thay ID theo response thật; body là mẫu đúng model, vẫn cần đúng thứ tự nghiệp vụ. Xem docs/TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"cny_to_vnd\": \"3500\",\n  \"purchasing_fee_vnd\": \"20000\",\n  \"shipping_fee_vnd\": \"80000\"\n}",
+              "raw": "{\n  \"cny_to_vnd\": \"3500\",\n  \"purchasing_fee_vnd\": \"20000\",\n  \"freight\": {\n    \"basis\": \"KG\",\n    \"quantity\": \"100\",\n    \"vat_pct\": \"8\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -13,6 +13,7 @@ from pathlib import Path
 from dotenv import dotenv_values
 from ho_tro_chuyen_db import save_backup, snapshot
 from rut_gon_29_bang import install_procedures, query, tables
+from rut_gon_san_pham import REMOVED_PRODUCT_FIELDS
 from sqlalchemy.ext.asyncio import create_async_engine
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -125,6 +126,13 @@ async def migrate(conn, *, apply=False, backup_dir=None):
             {k: v for k, v in row.items() if k not in COLUMNS.get(table, ())}
             for row in content["rows"]
         ]
+        if table == "san_pham":
+            for row in expected:
+                for field in REMOVED_PRODUCT_FIELDS:
+                    row.pop(field, None)
+        if table == "don_mua_hang":
+            for row in expected:
+                row.setdefault("quote_freight", None)
         assert sorted(expected, key=repr) == sorted(now["tables"][table]["rows"], key=repr), table
     for table in MASTERS:
         extra = (

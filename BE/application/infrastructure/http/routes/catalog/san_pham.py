@@ -87,7 +87,6 @@ async def export_products(
                 ("Tên tiếng Anh", "name_en"),
                 ("Mã HS", "hs_code"),
                 ("Model", "model"),
-                ("Thương hiệu", "brand"),
                 ("Đơn giá USD", "declared_price_usd"),
                 ("Mã nước", "country_code"),
                 ("ĐVT", "unit"),

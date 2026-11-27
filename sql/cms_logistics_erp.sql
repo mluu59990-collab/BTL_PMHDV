@@ -30,15 +30,10 @@ CREATE TABLE IF NOT EXISTS san_pham (
   name_en VARCHAR(250),
   hs_code VARCHAR(12),
   model VARCHAR(250),
-  description TEXT,
-  brand VARCHAR(250),
   declared_price_usd DECIMAL(18,2),
   country_code VARCHAR(140) NOT NULL,
   unit VARCHAR(250) NOT NULL,
   category VARCHAR(250),
-  packaging VARCHAR(250),
-  clearance_date DATE,
-  label TEXT,
   lot_code VARCHAR(100),
   active BOOLEAN NOT NULL,
   created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -64,6 +59,7 @@ CREATE TABLE IF NOT EXISTS don_mua_hang (
   last_status_note TEXT,
   quote_cny_to_vnd DECIMAL(14,6),
   quote_purchasing_fee_vnd DECIMAL(18,2),
+  quote_freight JSON,
   quote_shipping_fee_vnd DECIMAL(18,2),
   quote_goods_cny DECIMAL(30,2),
   quote_goods_vnd DECIMAL(18,2),
@@ -341,9 +337,9 @@ CREATE TABLE IF NOT EXISTS thanh_toan (
 
 -- Chỉ dựng response API từ cột/bảng riêng, view không lưu dữ liệu.
 CREATE OR REPLACE VIEW v_du_lieu_nghiep_vu AS
-SELECT 'products' AS entity,t.id,t.code AS code,t.status,t.customer_id AS customer_id,CAST(NULL AS SIGNED) AS parent_id,t.actor_id,JSON_OBJECT('name_vi',t.name_vi,'name_en',t.name_en,'hs_code',t.hs_code,'model',t.model,'description',t.description,'brand',t.brand,'declared_price_usd',CAST(t.declared_price_usd AS CHAR),'country_code',t.country_code,'unit',t.unit,'category',t.category,'packaging',t.packaging,'clearance_date',t.clearance_date,'label',t.label,'lot_code',t.lot_code,'active',JSON_EXTRACT(IF(t.active,'true','false'),'$'),'declaration_status',t.status) AS data,t.created_at,t.updated_at FROM san_pham t
+SELECT 'products' AS entity,t.id,t.code AS code,t.status,t.customer_id AS customer_id,CAST(NULL AS SIGNED) AS parent_id,t.actor_id,JSON_OBJECT('name_vi',t.name_vi,'name_en',t.name_en,'hs_code',t.hs_code,'model',t.model,'declared_price_usd',CAST(t.declared_price_usd AS CHAR),'country_code',t.country_code,'unit',t.unit,'category',t.category,'lot_code',t.lot_code,'active',JSON_EXTRACT(IF(t.active,'true','false'),'$'),'declaration_status',t.status) AS data,t.created_at,t.updated_at FROM san_pham t
 UNION ALL
-SELECT 'purchase_orders' AS entity,t.id,t.code AS code,t.status,t.customer_id AS customer_id,CAST(NULL AS SIGNED) AS parent_id,t.actor_id,JSON_OBJECT('kind',t.kind,'note',t.note,'last_status_note',t.last_status_note,'quote',IF(t.quote_cny_to_vnd IS NULL,NULL,JSON_OBJECT('cny_to_vnd',CAST(t.quote_cny_to_vnd AS CHAR),'purchasing_fee_vnd',CAST(t.quote_purchasing_fee_vnd AS CHAR),'shipping_fee_vnd',CAST(t.quote_shipping_fee_vnd AS CHAR),'goods_cny',CAST(t.quote_goods_cny AS CHAR),'goods_vnd',CAST(t.quote_goods_vnd AS CHAR),'total_vnd',CAST(t.quote_total_vnd AS CHAR),'note',t.quote_note)),'items',COALESCE((SELECT JSON_ARRAYAGG(JSON_OBJECT('product_id',l.product_id,'name',l.name,'quantity',l.quantity,'unit_price_cny',CAST(l.unit_price_cny AS CHAR),'note',l.note)) OVER (ORDER BY l.line_no ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) FROM chi_tiet_don_mua l WHERE l.purchase_id=t.id LIMIT 1),JSON_ARRAY())) AS data,t.created_at,t.updated_at FROM don_mua_hang t
+SELECT 'purchase_orders' AS entity,t.id,t.code AS code,t.status,t.customer_id AS customer_id,CAST(NULL AS SIGNED) AS parent_id,t.actor_id,JSON_OBJECT('kind',t.kind,'note',t.note,'last_status_note',t.last_status_note,'quote',IF(t.quote_cny_to_vnd IS NULL,NULL,JSON_OBJECT('cny_to_vnd',CAST(t.quote_cny_to_vnd AS CHAR),'purchasing_fee_vnd',CAST(t.quote_purchasing_fee_vnd AS CHAR),'shipping_fee_vnd',CAST(t.quote_shipping_fee_vnd AS CHAR),'freight',t.quote_freight,'goods_cny',CAST(t.quote_goods_cny AS CHAR),'goods_vnd',CAST(t.quote_goods_vnd AS CHAR),'total_vnd',CAST(t.quote_total_vnd AS CHAR),'note',t.quote_note)),'items',COALESCE((SELECT JSON_ARRAYAGG(JSON_OBJECT('product_id',l.product_id,'name',l.name,'quantity',l.quantity,'unit_price_cny',CAST(l.unit_price_cny AS CHAR),'note',l.note)) OVER (ORDER BY l.line_no ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) FROM chi_tiet_don_mua l WHERE l.purchase_id=t.id LIMIT 1),JSON_ARRAY())) AS data,t.created_at,t.updated_at FROM don_mua_hang t
 UNION ALL
 SELECT 'purchase_tracking' AS entity,t.id,t.code AS code,t.status,t.customer_id AS customer_id,t.purchase_id AS parent_id,t.actor_id,JSON_OBJECT('tracking_code',t.tracking_code,'carrier',t.carrier,'status',t.tracking_status,'occurred_at',CONCAT(IF(MICROSECOND(t.occurred_at)=0,DATE_FORMAT(t.occurred_at,'%Y-%m-%dT%H:%i:%s'),DATE_FORMAT(t.occurred_at,'%Y-%m-%dT%H:%i:%s.%f')),'+00:00'),'location',t.location,'note',t.note) AS data,t.created_at,t.updated_at FROM theo_doi_mua_hang t
 UNION ALL

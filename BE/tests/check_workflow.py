@@ -43,7 +43,11 @@ async def scenarios(check, users):
     }
     await check("POST", "/catalog/products", 422, "sale", json={**body, "hs_code": None})
     await check("POST", "/catalog/products", 422, "sale", json={**body, "country_code": "INVALID"})
-    product = (await check("POST", "/catalog/products", 201, "sale", json=body)).json()["id"]
+    for field in ("label", "brand"):
+        await check("POST", "/catalog/products", 422, "sale", json={**body, field: "Demo"})
+    created = (await check("POST", "/catalog/products", 201, "sale", json=body)).json()
+    assert "brand" not in created["data"] and "label" not in created["data"]
+    product = created["id"]
     await check("POST", "/catalog/products", 409, "sale", json=body)
     await check("GET", f"/catalog/products/{product}", 404, "other")
     po = (
@@ -75,23 +79,36 @@ async def scenarios(check, users):
         "sale",
         json={"cny_to_vnd": "3500", "purchasing_fee_vnd": "20000", "shipping_fee_vnd": "80000"},
     )
+    pricing = {"cny_to_vnd": "3500", "purchasing_fee_vnd": "20000"}
+    freight = {"basis": "KG", "quantity": "15", "vat_pct": "8"}
+    await check(
+        "PUT",
+        endpoint + "/quote",
+        422,
+        "sale",
+        json={**pricing, "freight": freight, "shipping_fee_vnd": "1"},
+    )
+    await check("PUT", endpoint + "/quote", 200, "sale", json={**pricing, "freight": freight})
+    recorded = (await check("GET", endpoint, 200, "sale")).json()["data"]["quote"]
+    assert Decimal(recorded["shipping_fee_vnd"]) == 81000
+    assert Decimal(recorded["freight"]["vat_vnd"]) == 6000
     await check("PATCH", endpoint + "/status", 200, "sale", json={"status": "SUBMITTED"})
     total = (await check("GET", endpoint + "/payment-summary", 200, "sale")).json()
-    assert Decimal(total["total_due"]) == 17600000 and Decimal(total["amount_due"]) == 17600000
+    assert Decimal(total["total_due"]) == 17601000 and Decimal(total["amount_due"]) == 17601000
     receipt = {"amount": "17520000", "method": "BANK_TRANSFER", "reference_code": "THU-HANG"}
     await check("POST", endpoint + "/payments", 403, "sale", json=receipt)
     await check("POST", endpoint + "/payments", 201, "manager", json=receipt)
     await check("POST", endpoint + "/payments", 200, "manager", json=receipt)
     await check("POST", endpoint + "/payments", 409, "manager", json={**receipt, "amount": "100"})
     total = (await check("GET", endpoint + "/payment-summary", 200, "sale")).json()
-    assert Decimal(total["amount_due"]) == 80000 and total["payment_status"] == "PARTIAL"
+    assert Decimal(total["amount_due"]) == 81000 and total["payment_status"] == "PARTIAL"
     await check("GET", endpoint + "/payment-summary", 404, "other")
     await check(
         "POST",
         endpoint + "/payments",
         409,
         "manager",
-        json={**receipt, "amount": "80001", "reference_code": "OVER"},
+        json={**receipt, "amount": "81001", "reference_code": "OVER"},
     )
     await check("PATCH", endpoint + "/status", 200, "sale", json={"status": "PURCHASED"})
     await check(
@@ -111,6 +128,7 @@ async def scenarios(check, users):
         "recipient_phone": "0901234567",
         "recipient_address": "Hà Nội",
     }
+    recipient["freight"] = {"basis": "CBM", "quantity": "0.08", "vat_pct": "0"}
     ship = (await check("POST", endpoint + "/shipment", 201, "sale", json=recipient)).json()["id"]
     same = (await check("POST", endpoint + "/shipment", 201, "sale", json=recipient)).json()["id"]
     assert same == ship

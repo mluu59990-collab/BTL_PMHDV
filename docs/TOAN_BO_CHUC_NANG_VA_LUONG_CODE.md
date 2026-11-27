@@ -4,7 +4,7 @@ Danh sách được đối chiếu với OpenAPI của BE: **90 API**. URL qua G
 
 [Đọc quy trình từ đầu](LUONG_HE_THONG.md) · [23 bảng và quan hệ](SCHEMA_CSDL.md)
 
-Trừ login và refresh, gửi `Authorization: Bearer <access_token>`. Đăng ký cần token ADMIN/MANAGER. ID trong ví dụ chỉ minh họa: thay bằng ID thật từ response trước đó; không mặc định mọi ID bằng 1. Đơn vị tính, nhóm hàng và đóng gói nhập trực tiếp trên sản phẩm; mã xuất xứ gồm hai chữ cái, ví dụ CN hoặc VN.
+Trừ login và refresh, gửi `Authorization: Bearer <access_token>`. Đăng ký cần token ADMIN/MANAGER. ID trong ví dụ chỉ minh họa: thay bằng ID thật từ response trước đó; không mặc định mọi ID bằng 1. Đơn vị tính, nhóm hàng nhập trực tiếp trên sản phẩm; mã xuất xứ gồm hai chữ cái, ví dụ CN hoặc VN.
 
 Các body mẫu qua kiểm tra model Pydantic. Trạng thái và các quan hệ vẫn phải đúng dữ liệu thực tế. Mã tham chiếu thu/hoàn phải đổi khi ghi một giao dịch mới. GET và DELETE không cần body.
 

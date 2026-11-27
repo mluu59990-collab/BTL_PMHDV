@@ -17,21 +17,16 @@ CREATE PROCEDURE sp_business_write(
 BEGIN
     IF p_entity='products' THEN
         IF p_new THEN
-            INSERT INTO san_pham(id,code,status,actor_id,created_at,updated_at,customer_id,name_vi,name_en,hs_code,model,description,brand,declared_price_usd,country_code,unit,category,packaging,clearance_date,label,lot_code,active)
-            SELECT p_id,p_code,p_status,p_actor,COALESCE(CAST(j.restore_created_at AS DATETIME(6)),UTC_TIMESTAMP(6)),COALESCE(CAST(j.restore_updated_at AS DATETIME(6)),UTC_TIMESTAMP(6)),p_customer,j.name_vi,j.name_en,j.hs_code,j.model,j.description,j.brand,j.declared_price_usd,j.country_code,j.unit,j.category,j.packaging,j.clearance_date,j.label,j.lot_code,j.active FROM JSON_TABLE(p_data,'$' COLUMNS (
+            INSERT INTO san_pham(id,code,status,actor_id,created_at,updated_at,customer_id,name_vi,name_en,hs_code,model,declared_price_usd,country_code,unit,category,lot_code,active)
+            SELECT p_id,p_code,p_status,p_actor,COALESCE(CAST(j.restore_created_at AS DATETIME(6)),UTC_TIMESTAMP(6)),COALESCE(CAST(j.restore_updated_at AS DATETIME(6)),UTC_TIMESTAMP(6)),p_customer,j.name_vi,j.name_en,j.hs_code,j.model,j.declared_price_usd,j.country_code,j.unit,j.category,j.lot_code,j.active FROM JSON_TABLE(p_data,'$' COLUMNS (
     name_vi VARCHAR(250) PATH '$.name_vi' NULL ON EMPTY ERROR ON ERROR,
     name_en VARCHAR(250) PATH '$.name_en' NULL ON EMPTY ERROR ON ERROR,
     hs_code VARCHAR(12) PATH '$.hs_code' NULL ON EMPTY ERROR ON ERROR,
     model VARCHAR(250) PATH '$.model' NULL ON EMPTY ERROR ON ERROR,
-    description TEXT PATH '$.description' NULL ON EMPTY ERROR ON ERROR,
-    brand VARCHAR(250) PATH '$.brand' NULL ON EMPTY ERROR ON ERROR,
     declared_price_usd DECIMAL(18,2) PATH '$.declared_price_usd' NULL ON EMPTY ERROR ON ERROR,
     country_code VARCHAR(140) PATH '$.country_code' NULL ON EMPTY ERROR ON ERROR,
     unit VARCHAR(250) PATH '$.unit' NULL ON EMPTY ERROR ON ERROR,
     category VARCHAR(250) PATH '$.category' NULL ON EMPTY ERROR ON ERROR,
-    packaging VARCHAR(250) PATH '$.packaging' NULL ON EMPTY ERROR ON ERROR,
-    clearance_date DATE PATH '$.clearance_date' NULL ON EMPTY ERROR ON ERROR,
-    label TEXT PATH '$.label' NULL ON EMPTY ERROR ON ERROR,
     lot_code VARCHAR(100) PATH '$.lot_code' NULL ON EMPTY ERROR ON ERROR,
     active BOOLEAN PATH '$.active' NULL ON EMPTY ERROR ON ERROR,
     restore_created_at VARCHAR(40) PATH '$._created_at' NULL ON EMPTY ERROR ON ERROR,
@@ -44,15 +39,10 @@ BEGIN
     name_en VARCHAR(250) PATH '$.name_en' NULL ON EMPTY ERROR ON ERROR,
     hs_code VARCHAR(12) PATH '$.hs_code' NULL ON EMPTY ERROR ON ERROR,
     model VARCHAR(250) PATH '$.model' NULL ON EMPTY ERROR ON ERROR,
-    description TEXT PATH '$.description' NULL ON EMPTY ERROR ON ERROR,
-    brand VARCHAR(250) PATH '$.brand' NULL ON EMPTY ERROR ON ERROR,
     declared_price_usd DECIMAL(18,2) PATH '$.declared_price_usd' NULL ON EMPTY ERROR ON ERROR,
     country_code VARCHAR(140) PATH '$.country_code' NULL ON EMPTY ERROR ON ERROR,
     unit VARCHAR(250) PATH '$.unit' NULL ON EMPTY ERROR ON ERROR,
     category VARCHAR(250) PATH '$.category' NULL ON EMPTY ERROR ON ERROR,
-    packaging VARCHAR(250) PATH '$.packaging' NULL ON EMPTY ERROR ON ERROR,
-    clearance_date DATE PATH '$.clearance_date' NULL ON EMPTY ERROR ON ERROR,
-    label TEXT PATH '$.label' NULL ON EMPTY ERROR ON ERROR,
     lot_code VARCHAR(100) PATH '$.lot_code' NULL ON EMPTY ERROR ON ERROR,
     active BOOLEAN PATH '$.active' NULL ON EMPTY ERROR ON ERROR,
     restore_created_at VARCHAR(40) PATH '$._created_at' NULL ON EMPTY ERROR ON ERROR,
@@ -64,22 +54,17 @@ BEGIN
                 t.name_en=j.name_en,
                 t.hs_code=j.hs_code,
                 t.model=j.model,
-                t.description=j.description,
-                t.brand=j.brand,
                 t.declared_price_usd=j.declared_price_usd,
                 t.country_code=j.country_code,
                 t.unit=j.unit,
                 t.category=j.category,
-                t.packaging=j.packaging,
-                t.clearance_date=j.clearance_date,
-                t.label=j.label,
                 t.lot_code=j.lot_code,
                 t.active=j.active WHERE t.id=p_id;
         END IF;
     ELSEIF p_entity='purchase_orders' THEN
         IF p_new THEN
-            INSERT INTO don_mua_hang(id,code,status,actor_id,created_at,updated_at,customer_id,kind,note,last_status_note,quote_cny_to_vnd,quote_purchasing_fee_vnd,quote_shipping_fee_vnd,quote_goods_cny,quote_goods_vnd,quote_total_vnd,quote_note,shipment_id)
-            SELECT p_id,p_code,p_status,p_actor,COALESCE(CAST(j.restore_created_at AS DATETIME(6)),UTC_TIMESTAMP(6)),COALESCE(CAST(j.restore_updated_at AS DATETIME(6)),UTC_TIMESTAMP(6)),p_customer,j.kind,j.note,j.last_status_note,j.quote_cny_to_vnd,j.quote_purchasing_fee_vnd,j.quote_shipping_fee_vnd,j.quote_goods_cny,j.quote_goods_vnd,j.quote_total_vnd,j.quote_note,j.shipment_id FROM JSON_TABLE(p_data,'$' COLUMNS (
+            INSERT INTO don_mua_hang(id,code,status,actor_id,created_at,updated_at,customer_id,kind,note,last_status_note,quote_cny_to_vnd,quote_purchasing_fee_vnd,quote_freight,quote_shipping_fee_vnd,quote_goods_cny,quote_goods_vnd,quote_total_vnd,quote_note,shipment_id)
+            SELECT p_id,p_code,p_status,p_actor,COALESCE(CAST(j.restore_created_at AS DATETIME(6)),UTC_TIMESTAMP(6)),COALESCE(CAST(j.restore_updated_at AS DATETIME(6)),UTC_TIMESTAMP(6)),p_customer,j.kind,j.note,j.last_status_note,j.quote_cny_to_vnd,j.quote_purchasing_fee_vnd,JSON_EXTRACT(p_data,'$.quote.freight'),j.quote_shipping_fee_vnd,j.quote_goods_cny,j.quote_goods_vnd,j.quote_total_vnd,j.quote_note,j.shipment_id FROM JSON_TABLE(p_data,'$' COLUMNS (
     kind VARCHAR(10) PATH '$.kind' NULL ON EMPTY ERROR ON ERROR,
     note TEXT PATH '$.note' NULL ON EMPTY ERROR ON ERROR,
     last_status_note TEXT PATH '$.last_status_note' NULL ON EMPTY ERROR ON ERROR,
@@ -118,6 +103,7 @@ BEGIN
                 t.last_status_note=j.last_status_note,
                 t.quote_cny_to_vnd=j.quote_cny_to_vnd,
                 t.quote_purchasing_fee_vnd=j.quote_purchasing_fee_vnd,
+                t.quote_freight=JSON_EXTRACT(p_data,'$.quote.freight'),
                 t.quote_shipping_fee_vnd=j.quote_shipping_fee_vnd,
                 t.quote_goods_cny=j.quote_goods_cny,
                 t.quote_goods_vnd=j.quote_goods_vnd,

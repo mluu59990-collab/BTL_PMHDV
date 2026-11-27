@@ -14,6 +14,7 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 from ho_tro_chuyen_db import save_backup, snapshot, statements
+from rut_gon_san_pham import drop_unused_product_columns
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -152,6 +153,10 @@ async def install_procedures(conn, *, legacy29=False, legacy25=False):
             in {"sp_record_can_approve", "sp_record_effective_lcc", "sp_record_set_approver"}
         ):
             await query(conn, f"DROP PROCEDURE `{name}`")
+    if not legacy25 and not legacy29:
+        columns = await query(conn, "SHOW COLUMNS FROM don_mua_hang LIKE 'quote_freight'")
+        if columns.first() is None:
+            await query(conn, "ALTER TABLE don_mua_hang ADD COLUMN quote_freight JSON")
     for file in (
         "procedures",
         "customers",
@@ -175,6 +180,8 @@ async def install_procedures(conn, *, legacy29=False, legacy25=False):
                 # Thủ tục auth/kho/đơn không thay đổi cấu trúc; không cần quyền SYSTEM_USER.
                 continue
             await conn.execute(text(statement))
+    if not legacy29 and not legacy25:
+        await drop_unused_product_columns(conn)
     await conn.commit()
 
 

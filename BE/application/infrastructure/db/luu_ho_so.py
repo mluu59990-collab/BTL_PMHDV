@@ -22,10 +22,12 @@ def _json(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
-def read_rows(result):
+def read_rows(result, entity=None):
     rows = []
     for row in result.mappings():
         record = dict(row)
+        if entity == Registry.PRODUCT:
+            record.pop("parent_id", None)
         for key, value in record.items():
             if key in {"data", "payload"} and isinstance(value, str):
                 record[key] = json.loads(value)
@@ -35,9 +37,9 @@ def read_rows(result):
     return rows
 
 
-def read_one(result):
+def read_one(result, entity=None):
     """Đọc một bản ghi và chuẩn hóa JSON/thời gian như danh sách."""
-    return next(iter(read_rows(result)), None)
+    return next(iter(read_rows(result, entity)), None)
 
 
 class MySQLCmsStore:
@@ -56,13 +58,13 @@ class MySQLCmsStore:
         result = await self._call(
             "CALL sp_record_get(:entity,:id,:lock)", entity=entity.value, id=record_id, lock=lock
         )
-        return read_one(result)
+        return read_one(result, entity)
 
     async def find(self, entity: Registry, code: str):
         result = await self._call(
             "CALL sp_record_find(:entity,:code)", entity=entity.value, code=code
         )
-        return read_one(result)
+        return read_one(result, entity)
 
     async def list(
         self,
@@ -109,7 +111,8 @@ class MySQLCmsStore:
                 published=published_only,
                 limit=limit,
                 offset=offset,
-            )
+            ),
+            entity,
         )
 
     async def insert(self, entity, code, status, actor, data, customer=None, parent=None):
@@ -160,7 +163,7 @@ class MySQLCmsStore:
             )
         )
 
-    async def create_purchase_shipment(self, order, actor, recipient):
+    async def create_purchase_shipment(self, order, actor, recipient, fee):
         items = [
             {"name": item["name"], "quantity": item["quantity"], "note": item.get("note")}
             for item in order["data"]["items"]
@@ -171,7 +174,7 @@ class MySQLCmsStore:
             code="DH" + uuid4().hex.upper(),
             customer=order["customer_id"],
             **recipient,
-            fee=order["data"]["quote"]["shipping_fee_vnd"],
+            fee=fee,
             note=None,
             items=_json(items),
         )

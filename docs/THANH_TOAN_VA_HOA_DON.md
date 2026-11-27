@@ -1,6 +1,6 @@
 # Phần trọng tâm: thanh toán và hóa đơn
 
-Sản phẩm chỉ có một bảng `san_pham`: tên, HS, xuất xứ, đơn vị, nhóm và đóng gói được nhập trực tiếp. Kho chỉ gồm hai lựa chọn tạo sẵn: Trung Quốc và Việt Nam. Phần đặt mua/vận chuyển cung cấp dữ liệu đơn và hành trình cho luồng mô phỏng.
+Sản phẩm chỉ có một bảng `san_pham`: tên, HS, xuất xứ, đơn vị, nhóm hàng được nhập trực tiếp. Kho chỉ gồm hai lựa chọn tạo sẵn: Trung Quốc và Việt Nam. Phần đặt mua/vận chuyển cung cấp dữ liệu đơn và hành trình cho luồng mô phỏng.
 
 ## Thanh toán: khách còn thiếu bao nhiêu?
 
@@ -58,3 +58,19 @@ File logic: `BE/application/application/use_cases/documents/chung_tu.py`; phép 
 **Hóa đơn và thanh toán có hai nhiệm vụ khác nhau:** hóa đơn ghi nội dung và giá trị chứng từ; sổ thu/hoàn xác định khách thực tế đã trả bao nhiêu. Tạo hoặc hoàn tất hóa đơn không tự thêm tiền vào sổ. Bản mô phỏng không kết nối ngân hàng, không phát hành hóa đơn điện tử thật.
 
 Tất cả URL trên dùng tiền tố `http://127.0.0.1:8000` và Bearer token. Thay các ID mẫu bằng ID response thực tế. [Toàn bộ API/body/file](TOAN_BO_CHUC_NANG_VA_LUONG_CODE.md) · [23 bảng](SCHEMA_CSDL.md).
+
+## Cước quốc tế Trung Quốc → Việt Nam
+
+Trong body báo giá `PUT /purchasing/orders/{id}/quote`, gửi
+`"freight": {"basis":"KG","quantity":"100","vat_pct":"8"}` cùng tỷ giá và phí mua hộ.
+SALE nhập tổng kg hoặc tổng m³ của các kiện. Với kích thước đo bằng cm,
+mỗi kiện có CBM = dài × rộng × cao / 1.000.000. Chọn KG hoặc CBM theo thỏa thuận với nhà vận chuyển.
+Đơn giá mẫu lần lượt là 5.000 đồng/kg và 1.000.000 đồng/m³. Gửi thêm `unit_rate_vnd` trong
+`freight` để dùng giá của tuyến và hình thức vận chuyển thực tế.
+VAT ở đây tính trên cước trước thuế. Phải nhập thuế suất theo chứng từ, kể cả khi bằng 0.
+Mức 8% trong ví dụ chỉ dùng để test. Tổng 100 kg × 5.000 = 500.000 đồng, VAT 40.000 đồng,
+cước phải thu 540.000 đồng. API giữ cả cơ sở tính lẫn tổng cước trong báo giá.
+
+Khi tạo vận chuyển qua `POST /purchasing/orders/{id}/shipment`, có thể gửi lại `freight`
+với số đo thực tế. Nếu bỏ qua, đơn vận chuyển dùng cước đã báo. Sổ thanh toán dùng cước sau VAT
+đúng một lần. Các báo giá cũ dùng `shipping_fee_vnd` được hiểu là cước cuối cùng.

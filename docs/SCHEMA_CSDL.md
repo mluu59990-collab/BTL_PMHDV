@@ -7,7 +7,7 @@ Các nghiệp vụ được lưu vào bảng và cột riêng. Không có bảng
 | 1 | `nguoi_dung` | Tài khoản nhân viên, mật khẩu băm, vai trò, trạng thái |
 | 2 | `ma_lam_moi` | Phiên refresh token, định danh token, thời hạn, thời điểm thu hồi |
 | 3 | `khach_hang` | Hồ sơ khách, liên hệ, địa chỉ và SALE phụ trách |
-| 4 | `san_pham` | SKU, tên Việt/Anh, HS, giá khai, xuất xứ, đơn vị, nhóm hàng, đóng gói và khách |
+| 4 | `san_pham` | SKU, tên Việt/Anh, HS, giá khai, xuất xứ, đơn vị, nhóm hàng và khách |
 | 5 | `don_mua_hang` | Đơn mua, báo giá và liên kết một đơn vận chuyển |
 | 6 | `chi_tiet_don_mua` | Sản phẩm, số lượng và giá mua CNY của đơn |
 | 7 | `theo_doi_mua_hang` | Tracking shop, hãng vận chuyển, nơi và thời gian cập nhật |
@@ -73,9 +73,9 @@ Hồ sơ khách, liên hệ, địa chỉ và SALE phụ trách.
 
 ### `san_pham`
 
-SKU, tên Việt/Anh, HS, giá khai, xuất xứ, đơn vị, nhóm hàng, đóng gói và khách.
+SKU, tên Việt/Anh, HS, giá khai, xuất xứ, đơn vị, nhóm hàng và khách.
 
-`id`, `code`, `status`, `actor_id`, `customer_id`, `name_vi`, `name_en`, `hs_code`, `model`, `description`, `brand`, `declared_price_usd`, `country_code`, `unit`, `category`, `packaging`, `clearance_date`, `label`, `lot_code`, `active`, `created_at`, `updated_at`.
+`id`, `code`, `status`, `actor_id`, `customer_id`, `name_vi`, `name_en`, `hs_code`, `model`, `declared_price_usd`, `country_code`, `unit`, `category`, `lot_code`, `active`, `created_at`, `updated_at`.
 
 ### `don_mua_hang`
 
@@ -197,6 +197,6 @@ Các bảng công nợ nâng cao đã bỏ trước đó: `lien_ket_van_chuyen`,
 
 Dữ liệu các phần đã bỏ được lưu trong backup riêng trước migration. Mã thương hiệu tự do và phí LCC nhập tay trên tờ khai vẫn có; không còn phân hệ ủy quyền thương hiệu hoặc bảng tra phí tự động.
 
-Bản 23 bảng bỏ thêm `quoc_gia`, `don_vi_tinh`, `nhom_san_pham`, `quy_cach_dong_goi`. Đơn vị, nhóm và đóng gói được chuyển thành tên lưu trực tiếp ở sản phẩm. Mã xuất xứ vẫn lưu ở `country_code`.
+Bản 23 bảng bỏ thêm `quoc_gia`, `don_vi_tinh`, `nhom_san_pham`, `quy_cach_dong_goi`. Đơn vị, nhóm hàng được chuyển thành tên lưu trực tiếp ở sản phẩm. Mã xuất xứ vẫn lưu ở `country_code`.
 
 Bản hiện tại bỏ thêm `bo_dem_chung_tu` và `tep_dinh_kem`. ID tự tăng bằng AUTO_INCREMENT riêng ở từng bảng nghiệp vụ; mã hợp đồng mới dùng UUID. ID/mã chứng từ cũ được giữ nguyên. Không còn các cột attachment_id trong hợp đồng/hóa đơn.

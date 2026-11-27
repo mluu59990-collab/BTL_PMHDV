@@ -1,6 +1,5 @@
-"""Sản phẩm lưu trực tiếp xuất xứ, đơn vị, nhóm và đóng gói."""
+"""Sản phẩm lưu trực tiếp xuất xứ, đơn vị, nhóm hàng."""
 
-from datetime import date
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -10,7 +9,6 @@ from application.domain.models.common.kieu_dung_chung import (
     Amount,
     Code,
     Input,
-    LongText,
     ShortText,
 )
 
@@ -20,15 +18,10 @@ class Product(Input):
     name_en: ShortText | None = None
     hs_code: str | None = Field(default=None, pattern="^[0-9]{6,12}$")
     model: ShortText | None = None
-    description: LongText | None = None
-    brand: ShortText | None = None
     declared_price_usd: Amount | None = None
     country_code: str = Field(pattern=r"^[A-Z]{2}$")
     unit: ShortText
     category: ShortText | None = None
-    packaging: ShortText | None = None
-    clearance_date: date | None = None
-    label: LongText | None = None
     lot_code: Code | None = None
     declaration_status: Literal["DRAFT", "DECLARED"] = "DRAFT"
     active: bool = True
